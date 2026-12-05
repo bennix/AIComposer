@@ -108,3 +108,11 @@ AI 生图与风格重绘等面板现支持四步创作引导，包含 Vibe Shot 
 完整公证 DMG 约 7.36GB，因 GitHub 单个发布文件小于 2GiB 的限制，使用四个分段发布。[安装与校验说明](docs/install-offline-edition.md) · [2.2.0 更新说明](docs/release-notes-2.2.0.md)。合并后与本地公证原件逐字节一致，Sparkle 会提示手动下载。
 
 The complete notarized DMG is distributed as four verified parts. Use the download helper in the release to reconstruct it. Search and resource browsing are offline; AI operations require a model connection.
+
+## Notice for users in the European Union (EU)
+
+The maintainer offers this community release free of charge for education, research and personal experimentation. This describes the maintainer’s non-commercial distribution. Your rights to use, modify and redistribute the software are governed by the applicable licenses.
+
+Back up important files before running experimental workflows. Use copies of your data and review any permissions you grant. Where a feature runs commands, automates a browser or modifies a system, test it in an isolated environment first. Verify AI-generated output before acting on it. If you enable an external service, review which files, prompts or other data it receives.
+
+The software and any pre-built binaries are provided “as is” to the extent permitted by applicable law. Your mandatory rights under EU law remain unaffected.
