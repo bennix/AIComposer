@@ -10,15 +10,15 @@ extension EditorSession {
             && (isMaskSelected || activeLayer?.adjustment == nil)
     }
     /// Tiled raster edit of the active layer's pixels or mask, within the shared pixel budgets.
-    func makeRasterEdit(for layer: ImageLayer, settings: BrushSettings = BrushSettings()) throws -> BrushStroke {
+    func makeRasterEdit(for layer: ImageLayer, settings: BrushSettings = BrushSettings(), editingBounds: CGRect? = nil) throws -> BrushStroke {
         guard let document else { throw ProjectError.tooLarge }
-        let stroke = try BrushStroke(layer: layer, mask: isMaskSelected, settings: settings, canvas: document.size)
+        let stroke = try BrushStroke(layer: layer, mask: isMaskSelected, settings: settings, canvas: document.size, useGPU: editingBounds == nil, editingBounds: editingBounds)
         let used = document.layers.filter { $0.id != layer.id }.reduce(0) { total, layer in
             let image = isMaskSelected ? layer.mask?.asset.image : layer.asset?.image
             return total + (image.map { $0.width * $0.height } ?? 0)
         }
         stroke.pixelLimit = 100_000_000 - used
-        stroke.selectionClip = try selection?.clip(canvas: document.size)
+        stroke.selectionClip = try selection?.clip(to: editingBounds ?? CGRect(origin: .zero, size: document.size))
         if !isMaskSelected, layer.mask != nil {
             let maskPixels = document.layers.filter { $0.id != layer.id }.reduce(0) { $0 + ($1.mask.map { $0.asset.image.width * $0.asset.image.height } ?? 0) }
             stroke.pixelLimit = min(stroke.pixelLimit, 100_000_000 - maskPixels)
@@ -151,7 +151,7 @@ extension EditorSession {
 
     /// Assembles a raster edit off the main thread and replaces the layer's pixels or
     /// mask as one undo step. Other layer properties are read at commit time.
-    func commitRasterEdit(_ stroke: BrushStroke, name: String, alsoApply: (() -> Void)? = nil) async throws {
+    func commitRasterEdit(_ stroke: BrushStroke, name: String, validateBeforeCommit: (() -> Bool)? = nil, alsoApply: (() -> Void)? = nil) async throws {
         isProjectBusy = true
         defer { isProjectBusy = false }
         guard stroke.committedTransform.isValid else { throw ProjectError.tooLarge }
@@ -170,6 +170,7 @@ extension EditorSession {
               let current = document?.layers[index], current.asset?.image === stroke.layer.asset?.image,
               current.transform == stroke.layer.transform,
               current.mask?.asset.image === stroke.layer.mask?.asset.image else { return }
+        guard validateBeforeCommit?() ?? true else { return }
         beginEdit(name)
         if stroke.isMask {
             document?.layers[index].mask = current.mask.map { $0.replacing(asset) } ?? LayerMask(asset: asset)

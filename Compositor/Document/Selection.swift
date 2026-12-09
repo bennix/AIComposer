@@ -39,8 +39,11 @@ extension DocumentSelection {
 
     /// Coverage for just the selected region of the canvas, ready to clip edits.
     func clip(canvas size: CGSize) throws -> SelectionClip {
-        let region = coverageBounds.insetBy(dx: -1, dy: -1).integral
-            .intersection(CGRect(origin: .zero, size: size))
+        try clip(to: CGRect(origin: .zero, size: size))
+    }
+
+    func clip(to bounds: CGRect) throws -> SelectionClip {
+        let region = coverageBounds.insetBy(dx: -1, dy: -1).integral.intersection(bounds)
         guard !isEmpty, !region.isNull, region.width >= 1, region.height >= 1 else { return SelectionClip(rect: .zero, coverage: nil) }
         var translation = CGAffineTransform(translationX: -region.minX, y: -region.minY)
         guard let localPath = path.copy(using: &translation) else { throw ExportError.render }

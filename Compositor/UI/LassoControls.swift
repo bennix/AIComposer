@@ -73,6 +73,16 @@ struct LassoControls: View {
                                 change: { session.selectionFeatherAmount = Int(min(250, max(1, $0))) })
                     .unitSuffix("px")
             }
+            if AISettingsController.shared.selectedModel.supportsNanoBananaEditing {
+                Menu(L10n.t("Move Object to Layer")) {
+                    Button(L10n.t("New Layer")) { Task { await session.moveSelectedObject() } }
+                    ForEach(session.objectDestinationLayers) { layer in
+                        Button(layer.name) { Task { await session.moveSelectedObject(to: layer.id) } }
+                    }
+                }
+                .disabled(!session.canMoveSelectedObjectToLayer)
+                .accessibilityIdentifier("moveSelectedObjectToLayer")
+            }
             Spacer(minLength: 0)
             if let selection = session.selection {
                 if selection.isEmpty { Text("Empty selection").foregroundStyle(.secondary) }

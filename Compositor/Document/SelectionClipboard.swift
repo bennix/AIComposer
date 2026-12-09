@@ -12,9 +12,9 @@ extension EditorSession {
     /// Whole-pixel bounds of what Copy takes: the selection, or the whole canvas without one.
     /// Path boolean operations leave tiny float noise (59.9999999), so round with a tolerance
     /// rather than letting it add a whole pixel.
-    func selectionCopyRegion() -> CGRect? {
+    func selectionCopyRegion(bounds: CGRect? = nil) -> CGRect? {
         guard let document else { return nil }
-        let canvas = CGRect(origin: .zero, size: document.size)
+        let canvas = bounds ?? CGRect(origin: .zero, size: document.size)
         let bounds = selection?.coverageBounds ?? canvas
         let tolerance: CGFloat = 0.001
         let minX = floor(bounds.minX + tolerance), minY = floor(bounds.minY + tolerance)
@@ -31,11 +31,12 @@ extension EditorSession {
 
     /// The active layer's pixels (or mask as opaque gray) exactly as they sit on the canvas,
     /// clipped to the selection (soft edges kept), or the whole canvas without one.
-    func renderSelectedPixels(from layer: ImageLayer, mask: Bool) throws -> (image: CGImage, region: CGRect)? {
+    func renderSelectedPixels(from layer: ImageLayer, mask: Bool, bounds: CGRect? = nil) throws -> (image: CGImage, region: CGRect)? {
         guard let document else { return nil }
-        let clip = try selection?.clip(canvas: document.size)
+        let clip = try selection?.clip(to: bounds ?? CGRect(origin: .zero, size: document.size))
         if clip != nil, clip?.coverage == nil { return nil }
-        guard let region = selectionCopyRegion() else { return nil }
+        guard let region = selectionCopyRegion(bounds: bounds) else { return nil }
+        guard region.width <= 30_000, region.height <= 30_000, region.width * region.height <= 100_000_000 else { throw ProjectError.tooLarge }
         let context = try BrushRaster.context(width: Int(region.width), height: Int(region.height), mask: false)
         context.translateBy(x: -region.minX, y: -region.minY)
         clip?.apply(to: context)

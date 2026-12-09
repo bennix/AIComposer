@@ -273,6 +273,15 @@ struct CompositorApp: App {
                                 Button(action.title + "…") { session.openNanoBanana(action) }
                                     .disabled(!session.canOpenNanoBanana)
                             }
+                            Divider()
+                            Button(L10n.t("Move Object to New Layer")) { Task { await session.moveSelectedObject() } }
+                                .disabled(!session.canMoveSelectedObjectToLayer)
+                            Menu(L10n.t("Move Object to Existing Layer")) {
+                                ForEach(session.objectDestinationLayers) { layer in
+                                    Button(layer.name) { Task { await session.moveSelectedObject(to: layer.id) } }
+                                }
+                            }
+                            .disabled(!session.canMoveSelectedObjectToLayer || session.objectDestinationLayers.isEmpty)
                         }
                         Divider()
                     }

@@ -12,7 +12,7 @@ private extension Array {
 
 /// Selected pixels being dragged: the lifted raster plus the outline it started from.
 final class PixelMove {
-    let raster: BrushStroke
+    var raster: BrushStroke
     let origin: DocumentSelection
     let duplicate: Bool
     var offset = CGSize.zero
@@ -143,10 +143,11 @@ extension EditorSession {
     /// Starts moving the selected image pixels; false when there is nothing to move
     /// (no selection, a mask target, or no pixels under the selection).
     func beginPixelMove(duplicate: Bool = false) -> Bool {
-        guard pixelMove == nil, let selection, !selection.isEmpty, canPaint, !isMaskSelected,
+        guard pixelMove == nil, let document, let selection, !selection.isEmpty, canPaint, !isMaskSelected,
               let layer = activeLayer, layer.asset != nil else { return false }
         do {
-            let raster = try makeRasterEdit(for: layer)
+            let bounds = CGRect(origin: .zero, size: document.size).union(selection.coverageBounds.insetBy(dx: -2, dy: -2))
+            let raster = try makeRasterEdit(for: layer, editingBounds: bounds)
             guard try raster.liftSelection() else { return false }
             finishOpacityEdit()
             pixelMove = PixelMove(raster: raster, origin: selection, duplicate: duplicate)
@@ -159,7 +160,16 @@ extension EditorSession {
     func movePixels(by offset: CGSize) {
         guard let move = pixelMove else { return }
         let rounded = CGSize(width: offset.width.rounded(), height: offset.height.rounded())
-        do { try move.raster.moveLifted(by: rounded, duplicate: move.duplicate) } catch { cancelPixelMove(); brushError = error.localizedDescription; return }
+        do {
+            let needed = move.origin.coverageBounds.offsetBy(dx: rounded.width, dy: rounded.height).insetBy(dx: -2, dy: -2)
+            if !move.raster.canvas.contains(needed) {
+                let bounds = move.raster.canvas.union(needed)
+                let expanded = try makeRasterEdit(for: move.raster.layer, editingBounds: bounds)
+                guard try expanded.liftSelection() else { throw ProjectError.invalid }
+                move.raster = expanded
+            }
+            try move.raster.moveLifted(by: rounded, duplicate: move.duplicate)
+        } catch { cancelPixelMove(); brushError = error.localizedDescription; return }
         move.offset = rounded
         brushRevision += 1
     }

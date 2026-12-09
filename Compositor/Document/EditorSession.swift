@@ -246,6 +246,7 @@ final class EditorSession {
     var heldSelectionMode: SelectionMode?
     /// The selection as it was when a drag-move began; the drag is one undo step.
     @ObservationIgnored var selectionMoveOrigin: DocumentSelection?
+    var isTransferringObject = false
     var pixelMove: PixelMove?
     @ObservationIgnored var pixelClipboard: PixelClipboard?
     var levels: LevelsEdit? { didSet { resumeFileRequests() } }

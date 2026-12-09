@@ -146,12 +146,12 @@ final class BrushStroke {
     private var dirtyTiles: [Int: CGRect] = [:]
     var patches: [BrushPatch] { tiles.values.compactMap { tile in tile.image.map { BrushPatch(rect: tile.rect, image: $0) } } }
 
-    init(layer: ImageLayer, mask: Bool, settings: BrushSettings, canvas: CGSize, useGPU: Bool = true) throws {
+    init(layer: ImageLayer, mask: Bool, settings: BrushSettings, canvas: CGSize, useGPU: Bool = true, editingBounds: CGRect? = nil) throws {
         gpu = useGPU ? MetalBrushCoverage.shared : nil
         self.layer = layer
         isMask = mask
         self.settings = settings
-        self.canvas = CGRect(origin: .zero, size: canvas)
+        self.canvas = editingBounds ?? CGRect(origin: .zero, size: canvas)
         // A mask on its own placement is painted in its own pixel grid; otherwise the grid is the layer's.
         let placedMask = mask ? layer.mask.flatMap { mask in mask.placement.map { (mask.asset.image, $0) } } : nil
         let base = placedMask?.1 ?? layer.transform

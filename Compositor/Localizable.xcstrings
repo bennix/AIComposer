@@ -1,6 +1,46 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Move Object to New Layer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将物体移动到新图层"
+          }
+        }
+      }
+    },
+    "Move Object to Existing Layer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将物体移动到现有图层"
+          }
+        }
+      }
+    },
+    "Move Object to Layer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将物体移动到图层"
+          }
+        }
+      }
+    },
+    "Selected Object": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选中的物体"
+          }
+        }
+      }
+    },
     "Describe one object clearly. The outline selects the original layer pixels. Drag inside it or use arrow keys to move the object; undo restores its position.": {
       "localizations": {
         "zh-Hans": {
