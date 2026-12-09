@@ -286,13 +286,27 @@ extension EditorSession {
         if let error = result.error { brushError = error.localizedDescription; return }
         guard self.document?.id == document.id else { return }
         guard let path = result.path else {
-            if mode == .replace { deselect() }
+            let settings = AISettingsController.shared
+            if objectSelectionSettings.sampleAllLayers,
+               settings.selectedModel.supportsNanoBananaEditing, settings.credentials.hasAPIKey {
+                await runNanoBanana(action: .select, target: "the object under the red targeting circle",
+                                    details: "", selectionPoint: point, selectionMode: mode, settings: settings)
+            } else {
+                brushError = L10n.t("No object was detected here. Click inside the subject, or use Nano Banana 3 Smart Object Selection to describe it.")
+            }
             return
         }
+        let movesPixels = AISettingsController.shared.selectedModel.supportsNanoBananaEditing
+        beginEdit("Object Selection")
         if mode == .replace {
-            setSelection(DocumentSelection(path: path, antialiased: selectionAntialiased), name: "Object Selection")
+            setSelection(DocumentSelection(path: path, antialiased: selectionAntialiased, movesPixels: movesPixels), name: "Object Selection")
         } else {
-            applySelection(path, mode: mode, name: "Object Selection")
+            applySelection(path, mode: mode, name: "Object Selection", movesPixels: movesPixels)
         }
+        if movesPixels, let selection {
+            if objectSelectionSettings.sampleAllLayers { activateNanoBananaPixelTarget(path: selection.path, preferredPoint: point) }
+            isMaskSelected = false
+        }
+        endEdit()
     }
 }

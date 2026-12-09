@@ -1,6 +1,8 @@
 import Foundation
 import CoreGraphics
 import Testing
+import Observation
+import Synchronization
 @testable import Compositor
 
 struct AINanoBananaTests {
@@ -151,17 +153,43 @@ struct AINanoBananaTests {
             let payload = try JSONSerialization.data(withJSONObject: ["candidates": [["content": ["parts": parts]]]])
             return AIImageClient(session: NanoBananaStub(data: payload))
         }
-        await session.runNanoBanana(action: .select, target: "left object", details: "", settings: settings, client: try client([cutout]))
+        await session.runNanoBanana(action: .select, target: "left object", details: "", selectionPoint: CGPoint(x: 16, y: 24), settings: settings, client: try client([cutout]))
         #expect(session.importError == nil)
         #expect(session.selection?.path.contains(CGPoint(x: 16, y: 24)) == true)
         #expect(session.document?.layers.count == 1)
         #expect(!session.isProjectBusy && !session.isGeneratingAI)
+        #expect(session.canOpenAIGenerate)
+        let rightContext = try BrushRaster.context(width: 64, height: 64, mask: false)
+        rightContext.setFillColor(gray: 1, alpha: 1)
+        rightContext.fill(CGRect(x: 40, y: 16, width: 16, height: 32))
+        let right = try AIImagePipeline.pngData(from: #require(rightContext.makeImage()))
+        await session.runNanoBanana(action: .select, target: "right object", details: "", selectionMode: .add,
+                                   settings: settings, client: try client([right]))
+        #expect(session.selection?.path.contains(CGPoint(x: 16, y: 24)) == true)
+        #expect(session.selection?.path.contains(CGPoint(x: 48, y: 24)) == true)
+        await session.runNanoBanana(action: .select, target: "right object", details: "", selectionMode: .subtract,
+                                   settings: settings, client: try client([right]))
+        #expect(session.selection?.path.contains(CGPoint(x: 16, y: 24)) == true)
+        #expect(session.selection?.path.contains(CGPoint(x: 48, y: 24)) == false)
         await session.runNanoBanana(action: .decompose, target: "", details: "", settings: settings, client: try client([background, cutout]))
         #expect(session.importError == nil)
+        #expect(session.canOpenAIGenerate)
         #expect(session.document?.layers.count == 4)
         #expect(session.document?.layers.filter { $0.isGroup }.count == 1)
         session.undo()
         #expect(session.document?.layers.count == 1)
+        session.redo()
+        #expect(session.activeLayer?.isGroup == true)
+        session.deselect()
+        await session.runNanoBanana(action: .select, target: "left object", details: "", settings: settings, client: try client([cutout]))
+        #expect(session.activeLayer?.isGroup == false)
+        #expect(session.activeLayer?.parentID != nil)
+        #expect(session.selection?.movesPixels == true)
+        let pixelLayer = session.activeLayerID
+        session.undo()
+        session.redo()
+        #expect(session.activeLayerID == pixelLayer)
+        #expect(session.selection?.movesPixels == true)
     }
 
     @Test @MainActor func strictLocalCompositeKeepsPixelsImmediatelyOutsideSelection() throws {
@@ -195,6 +223,74 @@ struct AINanoBananaTests {
         #expect(!session.canOpen(.generate))
         session.nanoBananaAction = nil
         #expect(session.canOpen(.generate))
+    }
+
+
+    @Test @MainActor func availabilityRemainsObservedWhileGenerationIsBusy() {
+        let session = EditorSession()
+        session.isProjectBusy = true
+        session.isGeneratingAI = true
+        let notified = Mutex(false)
+        withObservationTracking {
+            #expect(!session.canOpenAIGenerate)
+        } onChange: {
+            notified.withLock { $0 = true }
+        }
+        session.isProjectBusy = false
+        session.isGeneratingAI = false
+        #expect(notified.withLock { $0 })
+        #expect(session.canOpenAIGenerate)
+    }
+
+    @Test func clickGuideMarksTheRequestedPointWithoutChangingTheOriginal() throws {
+        let original = try image()
+        let guide = try AINanoBananaImages.markedSelectionGuide(original, point: CGPoint(x: 100, y: 100))
+        let source = try AINanoBananaImages.pixels(original)
+        let marked = try AINanoBananaImages.pixels(guide)
+        let edge = (100 * 512 + 113) * 4
+        #expect(marked[edge] > 240 && marked[edge + 1] < 40 && marked[edge + 2] < 40)
+        #expect(source[edge + 1] == 255)
+        let center = (100 * 512 + 100) * 4
+        #expect(Array(marked[center..<(center + 4)]) == Array(source[center..<(center + 4)]))
+        #expect(throws: (any Error).self) {
+            try AINanoBananaImages.markedSelectionGuide(original, point: CGPoint(x: -1, y: 10))
+        }
+    }
+
+
+    @Test @MainActor func nanoSelectionCarriesOriginalPixelsThroughRepeatedMovesAndUndo() async throws {
+        let original = try image(width: 64, height: 64, transparent: true)
+        let session = EditorSession()
+        session.insertGenerated(try AIImagePipeline.asset(from: original, name: "Original"))
+        session.applySelection(CGPath(rect: CGRect(x: 8, y: 16, width: 16, height: 32), transform: nil),
+                               mode: .replace, name: "Select object", movesPixels: true)
+        #expect(session.dragsSelectedPixels(command: false, shift: false, option: false))
+        #expect(!session.dragsSelectedPixels(command: false, shift: true, option: false))
+        #expect(!session.dragsSelectedPixels(command: false, shift: false, option: true))
+        func canvasPixels() throws -> [UInt8] {
+            let document = try #require(session.document)
+            let rendered = try #require(session.selectionSample(document, sampleAllLayers: false))
+            return try AINanoBananaImages.pixels(rendered)
+        }
+        let before = try canvasPixels()
+        await session.nudgePixels(dx: 8, dy: 0)
+        #expect(session.selection?.movesPixels == true)
+        #expect(session.selection?.path.boundingBoxOfPath.minX == 16)
+        let moved = try canvasPixels()
+        try #require(moved.count == 64 * 64 * 4)
+        #expect(moved[(20 * 64 + 10) * 4 + 3] == 0)
+        #expect(Array(moved[(20 * 64 + 30) * 4..<(20 * 64 + 31) * 4]) == Array(before[(20 * 64 + 22) * 4..<(20 * 64 + 23) * 4]))
+        await session.nudgePixels(dx: 8, dy: 0)
+        #expect(session.selection?.movesPixels == true)
+        #expect(session.selection?.path.boundingBoxOfPath.minX == 24)
+        session.undo()
+        #expect(session.selection?.path.boundingBoxOfPath.minX == 16)
+        session.undo()
+        #expect(session.selection?.path.boundingBoxOfPath.minX == 8)
+        #expect(try canvasPixels() == before)
+        session.applySelection(CGPath(rect: CGRect(x: 0, y: 0, width: 8, height: 8), transform: nil), mode: .replace, name: "Normal selection")
+        #expect(!session.dragsSelectedPixels(command: false, shift: false, option: false))
+        #expect(session.dragsSelectedPixels(command: true, shift: false, option: false))
     }
 
 }

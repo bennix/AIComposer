@@ -9,6 +9,8 @@ nonisolated struct DocumentSelection: Equatable, @unchecked Sendable {
     var antialiased = true
     /// How far the edge fades, in document pixels. 0 is a hard edge.
     var feather: CGFloat = 0
+    /// Nano Banana selections carry the original layer pixels when dragged.
+    var movesPixels = false
     var isEmpty: Bool { path.isEmpty || path.boundingBoxOfPath.isNull || path.boundingBoxOfPath.isEmpty }
 
     /// Grayscale coverage at document resolution (white = selected), top-left origin.
@@ -230,7 +232,7 @@ extension EditorSession {
                            : draft.kind == .ellipse ? "Elliptical Marquee" : "Rectangular Marquee")
     }
 
-    func applySelection(_ shape: CGPath, mode: SelectionMode, name: String) {
+    func applySelection(_ shape: CGPath, mode: SelectionMode, name: String, movesPixels: Bool = false) {
         guard let document, canEditSelection else { return }
         let canvas = CGPath(rect: CGRect(origin: .zero, size: document.size), transform: nil)
         let clipped = shape.intersection(canvas, using: .winding)
@@ -243,7 +245,8 @@ extension EditorSession {
             guard let current = selection else { return }
             result = current.path.subtracting(clipped, using: .winding)
         }
-        setSelection(DocumentSelection(path: result, antialiased: selectionAntialiased), name: name)
+        setSelection(DocumentSelection(path: result, antialiased: selectionAntialiased,
+                                       movesPixels: movesPixels || (mode != .replace && selection?.movesPixels == true)), name: name)
     }
 
     func setSelection(_ value: DocumentSelection?, name: String) {
@@ -273,7 +276,7 @@ extension EditorSession {
         guard let origin = selectionMoveOrigin else { return }
         var shift = CGAffineTransform(translationX: offset.width.rounded(), y: offset.height.rounded())
         guard let path = origin.path.copy(using: &shift) else { return }
-        document?.selection = DocumentSelection(path: path, antialiased: origin.antialiased, feather: origin.feather)
+        document?.selection = DocumentSelection(path: path, antialiased: origin.antialiased, feather: origin.feather, movesPixels: origin.movesPixels)
     }
 
     func endSelectionMove() {
@@ -327,7 +330,7 @@ extension EditorSession {
         // Two soft edges together spread a little less than their sum, as blurs do.
         let softened = (current.feather * current.feather + CGFloat(amount) * CGFloat(amount)).squareRoot()
         setSelection(DocumentSelection(path: current.path, antialiased: current.antialiased,
-                                       feather: min(250, softened)), name: "Feather Selection")
+                                       feather: min(250, softened), movesPixels: current.movesPixels), name: "Feather Selection")
     }
 
     private func resizeSelection(by delta: CGFloat, name: String) {
@@ -338,7 +341,7 @@ extension EditorSession {
             ? current.path.union(band, using: .winding)
                 .intersection(CGPath(rect: CGRect(origin: .zero, size: document.size), transform: nil), using: .winding)
             : current.path.subtracting(band, using: .winding)
-        setSelection(DocumentSelection(path: result, antialiased: current.antialiased, feather: current.feather), name: name)
+        setSelection(DocumentSelection(path: result, antialiased: current.antialiased, feather: current.feather, movesPixels: current.movesPixels), name: name)
     }
 
     func selectAll() {
@@ -354,7 +357,7 @@ extension EditorSession {
     func invertSelection() {
         guard let document, let current = selection else { return }
         let canvas = CGPath(rect: CGRect(origin: .zero, size: document.size), transform: nil)
-        setSelection(DocumentSelection(path: canvas.subtracting(current.path, using: .winding), antialiased: current.antialiased, feather: current.feather),
+        setSelection(DocumentSelection(path: canvas.subtracting(current.path, using: .winding), antialiased: current.antialiased, feather: current.feather, movesPixels: current.movesPixels),
                      name: "Inverse")
     }
 }

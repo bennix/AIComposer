@@ -90,7 +90,7 @@ struct AINanoBananaSheet: View {
             return L10n.t("Extracts the named object as a transparent layer at its original position.")
         }
         if action == .select {
-            return L10n.t("Describe one object clearly. Its transparent cutout becomes an editable selection on the original canvas. You can refine the selection before the next edit.")
+            return L10n.t("Describe one object clearly. The outline selects the original layer pixels. Drag inside it or use arrow keys to move the object; undo restores its position.")
         }
         if action == .relight {
             return L10n.t("Lighting updates the whole environment, including shadows and reflections. The result is added as a new layer.")

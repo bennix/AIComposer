@@ -21,10 +21,13 @@ struct LassoControls: View {
                     session.cancelLasso()
                     session.wandMode = mode
                 })) {
-                    ForEach(WandMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    ForEach(WandMode.allCases, id: \.self) { Text(L10n.t($0.rawValue)).tag($0) }
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
-                .help("Press Tab to switch between Wand and Object")
+                .help(AISettingsController.shared.selectedModel.supportsNanoBananaEditing && AISettingsController.shared.credentials.hasAPIKey
+                      ? L10n.t("Click an object. If local detection fails, Nano Banana 3 uses an online request. Tab switches to color selection.")
+                      : L10n.t("Press Tab to switch between Wand and Object"))
+
             }
             if session.tool == .lasso {
                 Picker("Lasso", selection: Binding(get: { session.lassoKind }, set: { kind in

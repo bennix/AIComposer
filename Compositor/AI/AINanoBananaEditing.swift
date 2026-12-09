@@ -160,6 +160,21 @@ nonisolated enum AINanoBananaImages {
         guard hasWhite else { throw AIImageError.noSelection }
     }
 
+    static func markedSelectionGuide(_ image: CGImage, point: CGPoint) throws -> CGImage {
+        guard point.x.isFinite, point.y.isFinite, point.x >= 0, point.y >= 0,
+              point.x < CGFloat(image.width), point.y < CGFloat(image.height) else {
+            throw AIImageError.noSelection
+        }
+        let context = try BrushRaster.context(width: image.width, height: image.height, mask: false)
+        BrushRaster.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height), mask: false, context: context)
+        let radius = max(12, CGFloat(min(image.width, image.height)) * 0.025)
+        context.setStrokeColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        context.setLineWidth(max(3, radius * 0.12))
+        context.strokeEllipse(in: CGRect(x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2))
+        guard let result = context.makeImage() else { throw ExportError.render }
+        return result
+    }
+
     static func validateUpscale(_ image: CGImage, resolution: String) throws {
         let area = image.width * image.height
         let ratio = Double(image.width) / Double(image.height)

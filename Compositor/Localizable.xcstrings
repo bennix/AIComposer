@@ -1,6 +1,46 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Describe one object clearly. The outline selects the original layer pixels. Drag inside it or use arrow keys to move the object; undo restores its position.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清楚描述一个物体，轮廓会选中对应原始图层的像素。拖动选区内部或按方向键即可移动物体，撤销可还原位置。"
+          }
+        }
+      }
+    },
+    "Drag to move the selected object pixels · Arrow keys nudge · Shift adds to selection · Option subtracts · ⌘Z undo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动物体选区以移动原始像素 · 方向键微调 · Shift 加选 · Option 减选 · ⌘Z 撤销"
+          }
+        }
+      }
+    },
+    "Click an object. If local detection fails, Nano Banana 3 uses an online request. Tab switches to color selection.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击物体选取轮廓。本地识别失败时将联网调用 Nano Banana 3。按 Tab 切换为颜色选择。"
+          }
+        }
+      }
+    },
+    "No object was detected here. Click inside the subject, or use Nano Banana 3 Smart Object Selection to describe it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未识别到此处的物体。请点击物体内部，或用 Nano Banana 3 智能选物描述目标。"
+          }
+        }
+      }
+    },
     "Smart Object Selection": {
       "localizations": {
         "zh-Hans": {

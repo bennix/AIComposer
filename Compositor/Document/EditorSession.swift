@@ -213,7 +213,7 @@ final class EditorSession {
         tool == .brush && brushMode == .erase ? "eraser" : tool.symbol
     }
     /// The Magic tool's two modes: Wand selects by color, Object traces the object under the pointer (Tab).
-    var wandMode: WandMode = .wand
+    var wandMode: WandMode = .object
     /// Clone Stamp: the source Option-click set (document pixels), its options, and — once a
     /// stroke has started — the offset from brush to source that aligned strokes keep.
     var cloneSource: CGPoint?

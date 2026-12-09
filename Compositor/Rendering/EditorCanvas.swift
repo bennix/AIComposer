@@ -668,7 +668,8 @@ final class CanvasView: NSView {
         if flags.contains(.command) || mode == .replace, let document = session.document,
            let point = location ?? window.map({ convert($0.mouseLocationOutsideOfEventStream, from: nil) }),
            session.canMoveSelection(at: session.viewport.documentPoint(from: point, documentSize: document.size)) {
-            return flags.contains(.command) ? pixelDragCursor(duplicate: flags.contains(.option)) : Self.moveSelectionCursor
+            return session.dragsSelectedPixels(command: flags.contains(.command), shift: flags.contains(.shift), option: flags.contains(.option))
+                ? pixelDragCursor(duplicate: flags.contains(.option)) : Self.moveSelectionCursor
         }
         if session.tool == .wand, session.wandMode == .wand { return Self.wandCursors[mode] ?? .crosshair }
         let icon: SelectionIcon = session.tool == .wand ? .objectSelection : session.tool == .marquee
@@ -1403,6 +1404,14 @@ final class CanvasView: NSView {
             beginCropDrag(at: point)
         } else if session.tool == .move {
             if beginGuideDrag(at: point) { return }
+            if session.selection?.movesPixels == true, let document = session.document {
+                let pixel = session.viewport.documentPoint(from: point, documentSize: document.size)
+                if session.canMoveSelection(at: pixel), session.beginPixelMove(duplicate: event.modifierFlags.contains(.option)) {
+                    pixelDragStart = pixel
+                    pixelDragCursor(duplicate: event.modifierFlags.contains(.option)).set()
+                    return
+                }
+            }
             if event.clickCount >= 2, let document = session.document {
                 let pixel = session.viewport.documentPoint(from: point, documentSize: document.size)
                 if let id = LayerHit.layer(under: pixel, in: document, visible: document.effectiveVisibleIDs),
@@ -1726,7 +1735,8 @@ final class CanvasView: NSView {
             transformDrag = nil
             session.commitTransform()
         } else if session.selection?.isEmpty == false, session.lassoDraft == nil, [123, 124, 125, 126].contains(event.keyCode),
-                  event.modifierFlags.contains(.command), event.modifierFlags.intersection([.control, .option]).isEmpty {
+                  (event.modifierFlags.contains(.command) || session.selection?.movesPixels == true),
+                  event.modifierFlags.intersection([.control, .option]).isEmpty {
             // Cmd-arrow moves the selected pixels in any tool; Shift for 10 px.
             let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
             let dx: CGFloat = event.keyCode == 123 ? -step : event.keyCode == 124 ? step : 0
@@ -1892,7 +1902,9 @@ final class CanvasView: NSView {
         let pixel = session.viewport.documentPoint(from: point, documentSize: document.size)
         guard let draft = session.lassoDraft, draft.kind == .polygonal else {
             // Cmd-drag inside the selection cuts and moves its pixels (Photoshop's temporary Move tool).
-            if event.modifierFlags.contains(.command), session.canMoveSelection(at: pixel) {
+            if session.dragsSelectedPixels(command: event.modifierFlags.contains(.command),
+                                            shift: event.modifierFlags.contains(.shift), option: event.modifierFlags.contains(.option)),
+               session.canMoveSelection(at: pixel) {
                 if session.beginPixelMove(duplicate: event.modifierFlags.contains(.option)) {
                     pixelDragStart = pixel
                     pixelDragCursor(duplicate: event.modifierFlags.contains(.option)).set()

@@ -19,7 +19,7 @@ final class PixelMove {
     var movedSelection: DocumentSelection {
         var shift = CGAffineTransform(translationX: offset.width, y: offset.height)
         guard let path = origin.path.copy(using: &shift) else { return origin }
-        return DocumentSelection(path: path, antialiased: origin.antialiased, feather: origin.feather)
+        return DocumentSelection(path: path, antialiased: origin.antialiased, feather: origin.feather, movesPixels: origin.movesPixels)
     }
     init(raster: BrushStroke, origin: DocumentSelection, duplicate: Bool = false) {
         self.raster = raster
@@ -29,6 +29,10 @@ final class PixelMove {
 }
 
 extension EditorSession {
+    func dragsSelectedPixels(command: Bool, shift: Bool, option: Bool) -> Bool {
+        command || (selection?.movesPixels == true && !shift && !option)
+    }
+
     nonisolated enum FillSource: Sendable { case foreground, background }
 
     /// Whether the active layer (or its mask) can take a fill or clear right now.
@@ -166,7 +170,7 @@ extension EditorSession {
         // While transforming selected pixels the outline follows the handles.
         if let edit = transformEdit, var matrix = floatingSelectionTransform(edit), let selection,
            let path = selection.path.copy(using: &matrix) {
-            return DocumentSelection(path: path, antialiased: selection.antialiased, feather: selection.feather)
+            return DocumentSelection(path: path, antialiased: selection.antialiased, feather: selection.feather, movesPixels: selection.movesPixels)
         }
         return selection
     }

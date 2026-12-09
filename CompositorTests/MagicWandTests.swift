@@ -4,6 +4,16 @@ import Testing
 
 @MainActor
 struct MagicWandTests {
+    @Test @MainActor func magicToolStartsWithObjectSelectionAndStillOffersColorWand() {
+        let session = EditorSession()
+        session.selectTool(.wand)
+        #expect(session.wandMode == .object)
+        session.cycleToolMode()
+        #expect(session.wandMode == .wand)
+        session.cycleToolMode()
+        #expect(session.wandMode == .object)
+    }
+
     private let red: [UInt8] = [255, 0, 0, 255]
     private let blue: [UInt8] = [0, 0, 255, 255]
 
@@ -121,6 +131,7 @@ struct MagicWandTests {
         let halves = try image(width: 20, height: 10) { x, _ in x < 10 ? red : blue }
         session.insert(ImportedImage(image: halves, thumbnail: halves, name: "Halves"))
         session.selectTool(.wand)
+        session.wandMode = .wand
         session.wandSettings.sampleAllLayers = true
         session.selectAll()
         let view = CanvasView(session: session)

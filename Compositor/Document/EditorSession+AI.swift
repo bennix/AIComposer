@@ -3,7 +3,9 @@ import CoreGraphics
 
 extension EditorSession {
     var canOpenAIGenerate: Bool {
-        !isProjectBusy && !isImporting && !isGeneratingAI && levels == nil && hueSaturation == nil && filterEdit == nil
+        // Always observe generation and delayed busy state before checking the unobserved lock.
+        _ = showsBusy
+        return !isGeneratingAI && !isImporting && levels == nil && hueSaturation == nil && filterEdit == nil && !isProjectBusy
     }
 
     func canOpen(_ kind: AISheetKind) -> Bool {
@@ -85,8 +87,8 @@ extension EditorSession {
         isGeneratingAI = true
         isProjectBusy = true
         defer {
-            isGeneratingAI = false
             isProjectBusy = false
+            isGeneratingAI = false
         }
         do {
             let client = AIImageClient()
@@ -528,12 +530,36 @@ extension EditorSession {
         nanoBananaAction = action
     }
 
+    func activateNanoBananaPixelTarget(path: CGPath, preferredPoint: CGPoint?) {
+        guard let document else { return }
+        let bounds = path.boundingBoxOfPath
+        let center = preferredPoint ?? CGPoint(x: bounds.midX, y: bounds.midY)
+        var candidates = [center]
+        for row in 0..<8 {
+            let y = bounds.minY + bounds.height * (CGFloat(row) + 0.5) / 8
+            for column in 0..<8 {
+                let x = bounds.minX + bounds.width * (CGFloat(column) + 0.5) / 8
+                candidates.append(CGPoint(x: x, y: y))
+            }
+        }
+        for point in candidates where path.contains(point, using: .winding) {
+            if let id = LayerHit.layer(under: point, in: document, visible: document.effectiveVisibleIDs),
+               let layer = document.layers.first(where: { $0.id == id }), layer.asset != nil, !layer.isGroup {
+                activeLayerID = id
+                isMaskSelected = false
+                return
+            }
+        }
+    }
+
     func runNanoBanana(
         action: AINanoBananaAction,
         target: String,
         details: String,
         referencePNGs: [Data] = [],
         upscaleResolution: String = "2K",
+        selectionPoint: CGPoint? = nil,
+        selectionMode: SelectionMode = .replace,
         settings: AISettingsController = .shared,
         client: AIImageClient = AIImageClient()
     ) async {
@@ -559,7 +585,7 @@ extension EditorSession {
         cancelCrop()
         isGeneratingAI = true
         isProjectBusy = true
-        defer { isGeneratingAI = false; isProjectBusy = false }
+        defer { isProjectBusy = false; isGeneratingAI = false }
         do {
             guard let snapshot = projectSnapshot() else { throw AIImageError.noDocument }
             let raster = try await ImageExporter.shared.render(snapshot)
@@ -569,7 +595,15 @@ extension EditorSession {
                 ? work.image : AINanoBananaImages.uploadImage(work.image, flattenOnWhite: action != .upscale)
             let sourceSize = CGSize(width: source.width, height: source.height)
             let coverage = try work.coverage.map { try AINanoBananaImages.binaryMask($0, size: sourceSize) }
-            let editPrompt = action.prompt(target: target, details: details, hasSelection: coverage != nil)
+            var editPrompt = action.prompt(target: target, details: details, hasSelection: coverage != nil)
+            var requestReferences = action == .select ? [] : referencePNGs
+            if action == .select, let selectionPoint {
+                let point = CGPoint(x: selectionPoint.x * sourceSize.width / work.canvasSize.width,
+                                    y: selectionPoint.y * sourceSize.height / work.canvasSize.height)
+                let marked = try AINanoBananaImages.markedSelectionGuide(source, point: point)
+                requestReferences = [try AIImagePipeline.pngData(from: marked)]
+                editPrompt += " Image 1 is the clean original. Image 2 is only a targeting guide. Extract the single object underneath the center of the red circle from Image 1. Do not include any red mark."
+            }
             var sourcePNG = try AIImagePipeline.pngData(from: source)
             if action == .upscale, upscaleResolution == "8K", source.width * source.height <= 2_100_000,
                max(source.width, source.height) < 4096 {
@@ -584,7 +618,7 @@ extension EditorSession {
                 model: model,
                 prompt: editPrompt,
                 size: AIImageSize.matching(width: source.width, height: source.height),
-                referencePNGs: action == .select ? [] : referencePNGs,
+                referencePNGs: requestReferences,
                 imagePNG: sourcePNG,
                 coveragePNG: try coverage.map { try AIImagePipeline.pngData(from: $0) },
                 selectionHint: coverage == nil ? nil : AIImagePipeline.selectionHint(for: work),
@@ -596,10 +630,13 @@ extension EditorSession {
             if action == .select {
                 let path = try AINanoBananaImages.selectionPath(from: output, canvas: work.canvasSize)
                 // Selection transactions require an idle editor. No suspension occurs during this commit.
-                isGeneratingAI = false
                 isProjectBusy = false
-                applySelection(path, mode: .replace, name: action.title)
+                isGeneratingAI = false
+                beginEdit(action.title)
+                applySelection(path, mode: selectionMode, name: action.title, movesPixels: true)
+                activateNanoBananaPixelTarget(path: selection?.path ?? path, preferredPoint: selectionPoint)
                 selectTool(.marquee)
+                endEdit()
             } else if action == .decompose {
                 let images = try ([response.data] + response.additionalImages).map { try AIImagePipeline.image(from: $0) }
                 try commitNanoBananaLayers(images, canvas: work.canvasSize)
