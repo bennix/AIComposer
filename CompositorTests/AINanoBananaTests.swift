@@ -153,8 +153,10 @@ struct AINanoBananaTests {
             let payload = try JSONSerialization.data(withJSONObject: ["candidates": [["content": ["parts": parts]]]])
             return AIImageClient(session: NanoBananaStub(data: payload))
         }
+        session.selectTool(.wand)
         await session.runNanoBanana(action: .select, target: "left object", details: "", selectionPoint: CGPoint(x: 16, y: 24), settings: settings, client: try client([cutout]))
         #expect(session.importError == nil)
+        #expect(session.tool == .wand)
         #expect(session.selection?.path.contains(CGPoint(x: 16, y: 24)) == true)
         #expect(session.document?.layers.count == 1)
         #expect(!session.isProjectBusy && !session.isGeneratingAI)

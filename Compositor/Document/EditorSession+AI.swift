@@ -635,7 +635,7 @@ extension EditorSession {
                 beginEdit(action.title)
                 applySelection(path, mode: selectionMode, name: action.title, movesPixels: true)
                 activateNanoBananaPixelTarget(path: selection?.path ?? path, preferredPoint: selectionPoint)
-                selectTool(.marquee)
+                if selectionPoint == nil || tool != .wand { selectTool(.marquee) }
                 endEdit()
             } else if action == .decompose {
                 let images = try ([response.data] + response.additionalImages).map { try AIImagePipeline.image(from: $0) }
