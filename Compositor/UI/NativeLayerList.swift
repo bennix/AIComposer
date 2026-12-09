@@ -457,7 +457,7 @@ final class LayerTableView: NSTableView {
     }
 }
 
-private final class LayerCell: NSTableCellView, NSTextFieldDelegate {
+private final class LayerCell: NSTableCellView, NSTextFieldDelegate, NSMenuDelegate, NSMenuItemValidation {
     /// The layer's own name, without the mark a clipped layer's row shows in front of it.
     private var layerName = ""
     private var renaming = false
@@ -602,10 +602,12 @@ private final class LayerCell: NSTableCellView, NSTextFieldDelegate {
             dimensions.topAnchor.constraint(equalTo: nameLabel.bottomAnchor, constant: 3)
         ])
         let menu = NSMenu()
+        menu.delegate = self
         for (title, action) in [("Rename…", #selector(rename)), ("Hide/Show Layer", #selector(toggleVisibility)),
                                 ("Add White Mask", #selector(addWhiteMask)), ("Add Black Mask", #selector(addBlackMask)),
                                 ("Enable/Disable Mask", #selector(toggleMask)), ("Delete Mask", #selector(deleteMask)), ("Release Clipping Mask", #selector(removeLiveMask)),
-                                ("Move Out of Folder", #selector(moveOut)), ("Delete Layer / Folder", #selector(deleteLayer))] {
+                                ("Move Out of Folder", #selector(moveOut)), ("Merge Down", #selector(mergeLayers)),
+                                ("Delete Layer / Folder", #selector(deleteLayer))] {
             let item = NSMenuItem(title: L10n.t(title), action: action, keyEquivalent: "")
             item.representedObject = title
             item.target = self
@@ -802,6 +804,25 @@ private final class LayerCell: NSTableCellView, NSTextFieldDelegate {
         session.moveActiveLayerOutOfGroup()
     }
     private var thumbnailKey: ThumbnailKey?
+    // Right-clicking a selected row keeps the whole multi-selection; another row becomes the target.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard let session, let layerID else { return }
+        if session.canEditLayers, !session.selectedLayerIDs.contains(layerID) {
+            session.selectLayer(layerID)
+        }
+        menu.items.first { $0.action == #selector(mergeLayers) }?.title = session.mergeTitle
+    }
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        guard item.action == #selector(mergeLayers) else { return true }
+        guard let session, let layerID, session.selectedLayerIDs.contains(layerID) else { return false }
+        return session.canMergeLayers
+    }
+    @objc private func mergeLayers() {
+        guard let session, let layerID, session.canEditLayers else { return }
+        if !session.selectedLayerIDs.contains(layerID) { session.selectLayer(layerID) }
+        guard session.selectedLayerIDs.contains(layerID) else { return }
+        session.mergeLayers()
+    }
     @objc private func toggleVisibility() { if let layerID { session?.toggleLayerVisibility(layerID) } }
     /// Delete on a row that's part of a multi-selection removes the whole selection, like the trash button.
     @objc private func deleteLayer() {
