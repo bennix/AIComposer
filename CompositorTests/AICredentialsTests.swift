@@ -63,7 +63,7 @@ struct AICredentialsTests {
         #expect(settings.selectedModel.rawValue == "vendor/custom-image")
         #expect(settings.selectedModel.usesVertex)
         settings.addImageModel("vendor/custom-image", usesVertex: false)
-        #expect(settings.credentials.imageModels.count == 4)
+        #expect(settings.credentials.imageModels.count == AIImageModel.allCases.count + 1)
         let reloaded = AISettingsController(store: store)
         #expect(reloaded.selectedModel == settings.selectedModel)
         reloaded.removeImageModel(reloaded.selectedModel)

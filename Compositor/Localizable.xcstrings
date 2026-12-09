@@ -1,6 +1,356 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Smart Object Selection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能选择物体"
+          }
+        }
+      }
+    },
+    "Smart Object Removal": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能消除物体"
+          }
+        }
+      }
+    },
+    "Smart Object Replacement": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能替换物体"
+          }
+        }
+      }
+    },
+    "Smart Object Color": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能调整物体颜色"
+          }
+        }
+      }
+    },
+    "Smart Object Texture": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能替换物体纹理"
+          }
+        }
+      }
+    },
+    "Smart Environment Lighting": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能调整环境光照"
+          }
+        }
+      }
+    },
+    "Extract Transparent Object": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明抠图"
+          }
+        }
+      }
+    },
+    "Decompose into Layers": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拆分为独立图层"
+          }
+        }
+      }
+    },
+    "Upscale to 2K / 4K / 8K": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大至 2K／4K／8K"
+          }
+        }
+      }
+    },
+    "Nano Banana Layers": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nano Banana 拆分图层"
+          }
+        }
+      }
+    },
+    "Foreground %d": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前景 %d"
+          }
+        }
+      }
+    },
+    "Target object and position": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标物体及其位置"
+          }
+        }
+      }
+    },
+    "Lighting target (optional)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光照目标（选填）"
+          }
+        }
+      }
+    },
+    "Lighting and environment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光照与环境"
+          }
+        }
+      }
+    },
+    "Requested change": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "希望如何修改"
+          }
+        }
+      }
+    },
+    "Review editing instruction": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看编辑指令"
+          }
+        }
+      }
+    },
+    "Aspect ratio": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画幅比例"
+          }
+        }
+      }
+    },
+    "Use a color name or HEX value, such as #C86D49.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入颜色名称或 HEX 色值，例如 #C86D49。"
+          }
+        }
+      }
+    },
+    "Add your API key in AI Settings before editing.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在 AI 设置中填写 API Key。"
+          }
+        }
+      }
+    },
+    "Choose Nano Banana 3 to use these tools.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择 Nano Banana 3 以使用这些工具。"
+          }
+        }
+      }
+    },
+    "Describe the target and the requested change.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请描述目标物体以及希望进行的修改。"
+          }
+        }
+      }
+    },
+    "Describe one object clearly. Its transparent cutout becomes an editable selection on the original canvas. You can refine the selection before the next edit.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清楚描述一个物体，透明抠图将转为原画布上的可编辑选区，可在后续编辑前继续调整。"
+          }
+        }
+      }
+    },
+    "Extracts the named object as a transparent layer at its original position.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将指定物体提取为独立透明图层，保留原画布位置。"
+          }
+        }
+      }
+    },
+    "Creates a native folder containing an inpainted background and aligned transparent foreground layers. The entire decomposition can be undone in one step.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建原生图层文件夹，包含补全后的背景与原位对齐的透明前景图层。整次拆分可一步撤销。"
+          }
+        }
+      }
+    },
+    "Resizes the document and existing layers together, then adds the higher-resolution result. Small 8K sources require an additional 4K request. Large outputs take longer and incur model charges.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同步放大文档和现有图层，并添加高清结果。小图放大到 8K 时会额外进行一次 4K 请求，大图耗时和模型费用相应增加。"
+          }
+        }
+      }
+    },
+    "Lighting updates the whole environment, including shadows and reflections. The result is added as a new layer.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光照调整作用于整个环境，包括阴影与反射，结果加入为新图层。"
+          }
+        }
+      }
+    },
+    "The current selection limits this edit. Include the old object's shadow and reflection when removing or replacing it. Unselected pixels are preserved locally.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次编辑受当前选区约束。消除或替换物体时，请把原物体的阴影、反射一并选中。选区外像素由本地合成保留。"
+          }
+        }
+      }
+    },
+    "Describe the object precisely, or use Smart Object Selection first for a bounded edit. A full-scene result is added as a new layer.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准确描述目标物体，或先智能选物以限定编辑区域。整幅编辑的结果加入为新图层。"
+          }
+        }
+      }
+    },
+    "Layer decomposition must return a background and at least one separate foreground image.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拆分结果需要一张背景与至少一张独立前景图像。"
+          }
+        }
+      }
+    },
+    "Layer decomposition needs an opaque background plate.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图层拆分需要一张不透明的背景图。"
+          }
+        }
+      }
+    },
+    "A foreground layer is missing genuine transparency or visible content.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前景图层缺少真实透明度或可见内容，请重试拆分。"
+          }
+        }
+      }
+    },
+    "The returned layers do not share the original canvas proportions.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回图层的画幅比例与原画布不同，请重试。"
+          }
+        }
+      }
+    },
+    "The model did not return an isolated transparent object. Refine the target description and retry.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型未返回有效的透明物体，请完善目标描述后重试。"
+          }
+        }
+      }
+    },
+    "The returned cutout changed the canvas proportions. Retry with a more precise target.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抠图改变了原画布比例，请明确目标后重试。"
+          }
+        }
+      }
+    },
+    "The returned image changed the original canvas proportions.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回图像改变了原画布比例，请重试。"
+          }
+        }
+      }
+    },
     "Compositor": {
       "localizations": {
         "zh-Hans": {

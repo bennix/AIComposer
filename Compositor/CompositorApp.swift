@@ -4,6 +4,7 @@ import Sparkle
 @main
 struct CompositorApp: App {
     @NSApplicationDelegateAdaptor(CompositorApplicationDelegate.self) private var applicationDelegate
+    @Bindable private var aiSettings = AISettingsController.shared
     @Bindable private var languages = AppLanguageController.shared
     private var session: EditorSession { applicationDelegate.session }
     var body: some Scene {
@@ -257,6 +258,24 @@ struct CompositorApp: App {
                     }
                 }
                 CommandMenu(L10n.t("AI")) {
+                    Picker(L10n.t("Model"), selection: Binding(get: { aiSettings.selectedModel }, set: {
+                        aiSettings.selectedModel = $0
+                        aiSettings.save()
+                    })) {
+                        ForEach(aiSettings.credentials.imageModels) { model in
+                            Text(model.title).tag(model)
+                        }
+                    }
+                    Divider()
+                    if aiSettings.selectedModel.supportsNanoBananaEditing {
+                        Menu("Nano Banana 3") {
+                            ForEach(AINanoBananaAction.allCases) { action in
+                                Button(action.title + "…") { session.openNanoBanana(action) }
+                                    .disabled(!session.canOpenNanoBanana)
+                            }
+                        }
+                        Divider()
+                    }
                     ForEach(AIMenuGroup.allCases, id: \.rawValue) { group in
                         Menu(L10n.t(group.rawValue)) {
                             ForEach(AISheetKind.inGroup(group)) { kind in

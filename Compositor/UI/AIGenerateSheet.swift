@@ -11,6 +11,8 @@ struct AIStudioSheet: View {
     @State private var showsCreativeGuide = false
     @State private var model: AIImageModel
     @State private var size: AIImageSize = .square
+    @State private var nanoBananaAspectRatio = "1:1"
+    @State private var nanoBananaResolution = "2K"
     @State private var left = "256"
     @State private var right = "256"
     @State private var top = "256"
@@ -56,7 +58,17 @@ struct AIStudioSheet: View {
                     }
                 }
             }
-            if kind.showsSizePicker {
+            if kind.showsSizePicker && model.supportsNanoBananaEditing {
+                HStack {
+                    Picker("Aspect ratio", selection: $nanoBananaAspectRatio) {
+                        ForEach(["1:1", "3:2", "2:3", "4:5", "5:4", "16:9", "9:16", "4:1"], id: \.self) { Text($0).tag($0) }
+                    }
+                    Picker("Resolution", selection: $nanoBananaResolution) {
+                        Text("1K").tag("1K")
+                        Text("2K").tag("2K")
+                    }
+                }
+            } else if kind.showsSizePicker {
                 Picker("Size", selection: $size) {
                     ForEach(AIImageSize.allCases) { item in
                         Text(item.title).tag(item)
@@ -105,7 +117,9 @@ struct AIStudioSheet: View {
                             model: model,
                             size: size,
                             expand: (Int(left) ?? 0, Int(right) ?? 0, Int(top) ?? 0, Int(bottom) ?? 0),
-                            settings: settings
+                            settings: settings,
+                            nanoBananaAspectRatio: nanoBananaAspectRatio,
+                            nanoBananaResolution: nanoBananaResolution
                         )
                     }
                 }
@@ -118,9 +132,14 @@ struct AIStudioSheet: View {
         .padding(24)
         .frame(minWidth: 540, idealWidth: 580)
         .disabled(session.isGeneratingAI)
+        .onChange(of: model) { _, selected in
+            settings.selectedModel = selected
+            settings.save()
+        }
         .onChange(of: settings.credentials.imageModels) { _, _ in model = settings.selectedModel }
         .sheet(isPresented: $showsCreativeGuide) {
-            AICreativeGuide(referenceImages: $referenceImages, characterPlan: $characterPlan) { prompt = $0 }
+            AICreativeGuide(referenceImages: $referenceImages, characterPlan: $characterPlan, apply: { prompt = $0 },
+                            applyImageFormat: { nanoBananaAspectRatio = $0 })
         }
     }
 
@@ -205,6 +224,9 @@ struct AIStudioPresentation: ViewModifier {
     func body(content: Content) -> some View {
         content.sheet(item: Binding(get: { session.aiSheet }, set: { session.aiSheet = $0 })) { kind in
             AIStudioSheet(session: session, kind: kind)
+        }
+        .sheet(item: Binding(get: { session.nanoBananaAction }, set: { session.nanoBananaAction = $0 })) { action in
+            AINanoBananaSheet(session: session, action: action)
         }
     }
 }

@@ -66,7 +66,9 @@ extension EditorSession {
         model: AIImageModel,
         size: AIImageSize,
         expand: (left: Int, right: Int, top: Int, bottom: Int) = (0, 0, 0, 0),
-        settings: AISettingsController = .shared
+        settings: AISettingsController = .shared,
+        nanoBananaAspectRatio: String? = nil,
+        nanoBananaResolution: String = "2K"
     ) async {
         let credentials = settings.credentials.trimmed
         guard credentials.hasAPIKey else {
@@ -104,7 +106,8 @@ extension EditorSession {
             switch kind.input {
             case .none:
                 let image = try await client.generate(AIImageRequest(
-                    credentials: credentials, model: model, prompt: combined, size: size, referencePNGs: referencePNGs, poseGuidePNG: poseGuidePNG))
+                    credentials: credentials, model: model, prompt: combined, size: size, referencePNGs: referencePNGs, poseGuidePNG: poseGuidePNG,
+                    aspectRatioOverride: nanoBananaAspectRatio, resolution: nanoBananaResolution))
                 let asset = try AIImagePipeline.asset(from: image.data, name: kind.layerName)
                 aiSheet = nil
                 insertGenerated(asset)
@@ -163,14 +166,18 @@ extension EditorSession {
         guard let snapshot = projectSnapshot() else { throw AIImageError.noDocument }
         let raster = try await ImageExporter.shared.render(snapshot)
         let work = try aiWorkImage(canvas: raster.image, kind: kind)
-        let sendImage = try AIImagePipeline.scaledForUpload(work.image)
+        let sendImage = try model.supportsNanoBananaEditing
+            ? AINanoBananaImages.uploadImage(work.image)
+            : AIImagePipeline.scaledForUpload(work.image)
         let sendMask = try work.mask.map { try AIImagePipeline.scaledForUpload($0) }
         let sendCoverage = try work.coverage.map {
             try AIImagePipeline.sendCoverage(from: $0, selection: work.selectionInWork)
         }
         let maskPNG = try sendMask.map { try AIImagePipeline.pngData(from: $0) }
         let coveragePNG = try sendCoverage.map {
-            try AIImagePipeline.pngData(from: try AIImagePipeline.rgbMask(from: try AIImagePipeline.scaledForUpload($0)))
+            try AIImagePipeline.pngData(from: model.supportsNanoBananaEditing
+                ? AINanoBananaImages.binaryMask($0, size: CGSize(width: sendImage.width, height: sendImage.height))
+                : AIImagePipeline.rgbMask(from: try AIImagePipeline.scaledForUpload($0)))
         }
         let matched = AIImageSize.matching(width: work.image.width, height: work.image.height)
         let result = try await client.generate(AIImageRequest(
@@ -190,9 +197,11 @@ extension EditorSession {
             width: CGFloat(work.image.width) * kind.upscaleFactor,
             height: CGFloat(work.image.height) * kind.upscaleFactor
         )
-        image = try AIImagePipeline.placed(image, on: target)
+        image = try model.supportsNanoBananaEditing
+            ? AIImagePipeline.fit(image, to: target) : AIImagePipeline.placed(image, on: target)
         aiSheet = nil
-        try commitAIEdit(generated: image, work: work, kind: kind, selection: editSelection(for: kind))
+        try commitAIEdit(generated: image, work: work, kind: kind, selection: editSelection(for: kind),
+                         preserveUnselected: model.supportsNanoBananaEditing)
     }
 
     private func aiWorkImage(canvas: CGImage, kind: AISheetKind) throws -> AIWorkImage {
@@ -241,7 +250,8 @@ extension EditorSession {
         generated: CGImage,
         work: AIWorkImage,
         kind: AISheetKind,
-        selection: DocumentSelection?
+        selection: DocumentSelection?,
+        preserveUnselected: Bool = false
     ) throws {
         let hasRegion = work.coverage != nil || selection.map { !$0.isEmpty } == true
         if hasRegion, kind.upscaleFactor <= 1 {
@@ -257,7 +267,7 @@ extension EditorSession {
             } else {
                 throw AIImageError.noSelection
             }
-            let seam = try AIImagePipeline.compositeCoverage(from: coverage, selection: work.selectionInWork)
+            let seam = try preserveUnselected ? coverage : AIImagePipeline.compositeCoverage(from: coverage, selection: work.selectionInWork)
             let composited = try AIImagePipeline.compositeIntoOriginal(work.image, generated: generated, coverage: seam)
             try writeComposited(composited, work: work, selection: selection, actionName: kind.layerName)
             return
@@ -460,12 +470,15 @@ extension EditorSession {
         }
         let raster = try await ImageExporter.shared.render(snapshot)
         let work = try AIImagePipeline.expand(canvas: raster.image, left: left, right: right, top: top, bottom: bottom)
-        let sendImage = try AIImagePipeline.scaledForUpload(work.image)
+        let sendImage = try model.supportsNanoBananaEditing
+            ? AINanoBananaImages.uploadImage(work.image) : AIImagePipeline.scaledForUpload(work.image)
         let sendMask = try work.mask.map { try AIImagePipeline.scaledForUpload($0) }
         let sendCoverage = try work.coverage.map { try AIImagePipeline.scaledForUpload($0) }
         let maskPNG = try sendMask.map { try AIImagePipeline.pngData(from: $0) }
         let coveragePNG = try sendCoverage.map {
-            try AIImagePipeline.pngData(from: try AIImagePipeline.rgbMask(from: $0))
+            try AIImagePipeline.pngData(from: model.supportsNanoBananaEditing
+                ? AINanoBananaImages.binaryMask($0, size: CGSize(width: sendImage.width, height: sendImage.height))
+                : AIImagePipeline.rgbMask(from: $0))
         }
         let matched = AIImageSize.matching(width: Int(work.canvasSize.width), height: Int(work.canvasSize.height))
         let result = try await client.generate(AIImageRequest(
@@ -498,5 +511,163 @@ extension EditorSession {
         applyDocumentSize(resized, actionName: AISheetKind.expand.layerName)
         insertGenerated(try AIImagePipeline.asset(from: border, name: AISheetKind.expand.layerName),
                         origin: .zero)
+    }
+}
+
+extension EditorSession {
+    var canOpenNanoBanana: Bool {
+        AISettingsController.shared.selectedModel.supportsNanoBananaEditing && canOpenAIGenerate && document != nil
+    }
+
+    func openNanoBanana(_ action: AINanoBananaAction) {
+        guard canOpenNanoBanana else { return }
+        commitTransform()
+        cancelCrop()
+        cancelLasso()
+        nanoBananaAction = action
+    }
+
+    func runNanoBanana(
+        action: AINanoBananaAction,
+        target: String,
+        details: String,
+        referencePNGs: [Data] = [],
+        upscaleResolution: String = "2K",
+        settings: AISettingsController = .shared,
+        client: AIImageClient = AIImageClient()
+    ) async {
+        let model = settings.selectedModel
+        guard model.supportsNanoBananaEditing else {
+            importError = L10n.t("Choose Nano Banana 3 to use these tools.")
+            return
+        }
+        guard !isGeneratingAI, canOpenAIGenerate else { return }
+        guard settings.credentials.hasAPIKey else {
+            importError = AICredentialError.missingKey.localizedDescription
+            return
+        }
+        let hasSelection = selection?.isEmpty == false
+        guard !action.needsTarget || !target.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              action.usesWholeCanvas || hasSelection || !target.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !action.needsDetails || !details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            importError = L10n.t("Describe the target and the requested change.")
+            return
+        }
+        if brushStroke != nil { await finishBrush() }
+        commitTransform()
+        cancelCrop()
+        isGeneratingAI = true
+        isProjectBusy = true
+        defer { isGeneratingAI = false; isProjectBusy = false }
+        do {
+            guard let snapshot = projectSnapshot() else { throw AIImageError.noDocument }
+            let raster = try await ImageExporter.shared.render(snapshot)
+            let selectedRegion = action.usesWholeCanvas ? nil : selection
+            let work = try AIImagePipeline.workImage(canvas: raster.image, selection: selectedRegion)
+            let source = try action == .upscale && work.image.width * work.image.height > 2_100_000
+                ? work.image : AINanoBananaImages.uploadImage(work.image, flattenOnWhite: action != .upscale)
+            let sourceSize = CGSize(width: source.width, height: source.height)
+            let coverage = try work.coverage.map { try AINanoBananaImages.binaryMask($0, size: sourceSize) }
+            let editPrompt = action.prompt(target: target, details: details, hasSelection: coverage != nil)
+            var sourcePNG = try AIImagePipeline.pngData(from: source)
+            if action == .upscale, upscaleResolution == "8K", source.width * source.height <= 2_100_000,
+               max(source.width, source.height) < 4096 {
+                // A 4K intermediate gives small inputs enough pixels for the official 8K minimum.
+                let intermediate = try await client.generate(AIImageRequest(
+                    credentials: settings.credentials.trimmed, model: model, prompt: "", size: .square,
+                    imagePNG: sourcePNG, upscaleResolution: "4K"))
+                sourcePNG = intermediate.data
+            }
+            let response = try await client.generate(AIImageRequest(
+                credentials: settings.credentials.trimmed,
+                model: model,
+                prompt: editPrompt,
+                size: AIImageSize.matching(width: source.width, height: source.height),
+                referencePNGs: action == .select ? [] : referencePNGs,
+                imagePNG: sourcePNG,
+                coveragePNG: try coverage.map { try AIImagePipeline.pngData(from: $0) },
+                selectionHint: coverage == nil ? nil : AIImagePipeline.selectionHint(for: work),
+                transparentBackground: action == .select || action == .extract,
+                upscaleResolution: action == .upscale ? upscaleResolution : nil,
+                rasterLayers: action == .decompose
+            ))
+            let output = try AIImagePipeline.image(from: response.data)
+            if action == .select {
+                let path = try AINanoBananaImages.selectionPath(from: output, canvas: work.canvasSize)
+                // Selection transactions require an idle editor. No suspension occurs during this commit.
+                isGeneratingAI = false
+                isProjectBusy = false
+                applySelection(path, mode: .replace, name: action.title)
+                selectTool(.marquee)
+            } else if action == .decompose {
+                let images = try ([response.data] + response.additionalImages).map { try AIImagePipeline.image(from: $0) }
+                try commitNanoBananaLayers(images, canvas: work.canvasSize)
+            } else if action == .extract {
+                _ = try AINanoBananaImages.selectionPath(from: output, canvas: work.canvasSize)
+                insertGenerated(try AIImagePipeline.asset(from: output, name: action.title), origin: .zero, displaySize: work.canvasSize)
+            } else if action == .upscale {
+                let ratio = CGFloat(output.width) / CGFloat(output.height)
+                guard abs(ratio / (work.canvasSize.width / work.canvasSize.height) - 1) < 0.02 else {
+                    throw AIImageError.transport(L10n.t("The returned image changed the original canvas proportions."))
+                }
+                let resized = try await ImageResizer.shared.resize(snapshot, to: ImageSizeOptions(
+                    width: output.width, height: output.height, resolution: snapshot.manifest.resolution ?? 72))
+                let asset = try AIImagePipeline.asset(from: output, name: action.title + " · " + upscaleResolution)
+                beginEdit(action.title)
+                applyImageSize(resized)
+                insertGenerated(asset, origin: .zero)
+                endEdit()
+            } else {
+                let aligned = try AIImagePipeline.fit(output, to: CGSize(width: work.image.width, height: work.image.height))
+                if coverage != nil {
+                    try commitAIEdit(generated: aligned, work: work, kind: action.editKind, selection: selectedRegion, preserveUnselected: true)
+                } else {
+                    insertGenerated(try AIImagePipeline.asset(from: aligned, name: action.title), origin: .zero)
+                }
+            }
+            nanoBananaAction = nil
+        } catch {
+            importError = error.localizedDescription
+        }
+    }
+}
+
+
+extension EditorSession {
+    /// Decode, validate and prepare every asset before changing the native layer stack.
+    func commitNanoBananaLayers(_ images: [CGImage], canvas: CGSize) throws {
+        guard let document, images.count >= 2, images.count <= 15,
+              document.layers.count + images.count + 1 <= 10_000 else {
+            throw AIImageError.transport(L10n.t("Layer decomposition must return a background and at least one separate foreground image."))
+        }
+        var group = ImageLayer(name: L10n.t("Nano Banana Layers"), blankSize: canvas)
+        group.isGroup = true
+        let layers = try images.enumerated().map { index, image -> ImageLayer in
+            let ratio = CGFloat(image.width) / CGFloat(image.height)
+            guard abs(ratio / (canvas.width / canvas.height) - 1) < 0.02 else {
+                throw AIImageError.transport(L10n.t("The returned layers do not share the original canvas proportions."))
+            }
+            let bytes = try AINanoBananaImages.pixels(image)
+            let alphas = stride(from: 3, to: bytes.count, by: 4)
+            if index == 0 {
+                guard alphas.allSatisfy({ bytes[$0] == 255 }) else {
+                    throw AIImageError.transport(L10n.t("Layer decomposition needs an opaque background plate."))
+                }
+            } else {
+                guard alphas.contains(where: { bytes[$0] < 16 }), alphas.contains(where: { bytes[$0] >= 128 }) else {
+                    throw AIImageError.transport(L10n.t("A foreground layer is missing genuine transparency or visible content."))
+                }
+            }
+            let name = index == 0 ? L10n.t("Background") : L10n.format("Foreground %d", index)
+            var layer = ImageLayer(asset: try AIImagePipeline.asset(from: image, name: name), origin: .zero)
+            layer.parentID = group.id
+            layer.transform.size = canvas
+            return layer
+        }
+        beginEdit(L10n.t("Decompose into Layers"))
+        self.document?.layers.append(contentsOf: [group] + layers)
+        activeLayerID = group.id
+        collapsedGroupIDs.remove(group.id)
+        endEdit()
     }
 }

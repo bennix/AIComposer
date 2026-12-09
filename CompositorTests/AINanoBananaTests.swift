@@ -1,0 +1,199 @@
+import Foundation
+import CoreGraphics
+import Testing
+@testable import Compositor
+
+struct AINanoBananaTests {
+    private func image(width: Int = 512, height: Int = 512, transparent: Bool = false) throws -> CGImage {
+        let context = try BrushRaster.context(width: width, height: height, mask: false)
+        if !transparent {
+            context.setFillColor(gray: 1, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        context.setFillColor(CGColor(red: 0.7, green: 0.2, blue: 0.1, alpha: 1))
+        context.fill(CGRect(x: width / 8, y: height / 4, width: width / 4, height: height / 2))
+        return try #require(context.makeImage())
+    }
+
+    private func request(image: CGImage, mask: CGImage? = nil) throws -> AIImageRequest {
+        AIImageRequest(credentials: .empty, model: .nanoBanana3, prompt: "Change the selected surface to blue.", size: .square,
+                       imagePNG: try AIImagePipeline.pngData(from: image),
+                       coveragePNG: try mask.map { try AIImagePipeline.pngData(from: $0) })
+    }
+
+    @Test func exactModelEnablesToolsAndRepairsLegacyRouting() {
+        #expect(AIImageModel(rawValue: "google/gemini-nano-banana-3").usesVertexAPI)
+        #expect(AIImageModel.nanoBanana3.supportsNanoBananaEditing)
+        #expect(!AIImageModel.gemini.supportsNanoBananaEditing)
+        #expect(!AIImageModel(rawValue: "google/gemini-nano-banana-3-preview").supportsNanoBananaEditing)
+    }
+
+    @Test func catalogMigrationAddsNewModelOnceAndRespectsLaterDeletion() throws {
+        let old = Data(#"{"baseURL":"https://zenmux.ai/api/v1","apiKey":"test","defaultModel":"custom/model","imageModels":[{"rawValue":"custom/model","usesVertex":false}]}"#.utf8)
+        var decoded = try JSONDecoder().decode(AICredentials.self, from: old)
+        #expect(decoded.imageModels.contains(.nanoBanana3))
+        #expect(decoded.defaultModel == "custom/model")
+        decoded.imageModels.removeAll { $0.supportsNanoBananaEditing }
+        let reloaded = try JSONDecoder().decode(AICredentials.self, from: JSONEncoder().encode(decoded))
+        #expect(!reloaded.imageModels.contains(.nanoBanana3))
+        #expect(reloaded.imageModels.count == 1)
+    }
+
+    @Test func binaryEditUsesOfficialMetadataAndNoSizingOverrides() throws {
+        let base = try image()
+        let coverage = try AIImagePipeline.alphaCoverage(from: image(transparent: true))
+        let binary = try AINanoBananaImages.binaryMask(coverage, size: CGSize(width: 512, height: 512))
+        let req = try request(image: base, mask: binary)
+        let body = try AIImageClient.vertexBody(req)
+        let config = try #require(body["generationConfig"] as? [String: Any])
+        let imageConfig = try #require(config["imageConfig"] as? [String: Any])
+        #expect(imageConfig["imageSize"] == nil)
+        #expect(imageConfig["aspectRatio"] == nil)
+        let tags = AIImageClient.vertexParts(req).compactMap { ($0["imageMetadata"] as? [String: String])?["referenceType"] }
+        #expect(tags == ["BASE_IMAGE", "MASK"])
+        var legacy = req
+        legacy.model = .gemini
+        #expect(AIImageClient.vertexParts(legacy).allSatisfy { $0["imageMetadata"] == nil })
+    }
+
+    @Test func invalidBinaryMaskFailsBeforeSending() throws {
+        let base = try image()
+        let gray = try BrushRaster.context(width: 512, height: 512, mask: false)
+        gray.setFillColor(gray: 0.5, alpha: 1)
+        gray.fill(CGRect(x: 0, y: 0, width: 512, height: 512))
+        let mask = try #require(gray.makeImage())
+        #expect(throws: (any Error).self) { try AIImageClient.vertexBody(request(image: base, mask: mask)) }
+        #expect(throws: (any Error).self) { try AIImageClient.vertexBody(request(image: base, mask: image(width: 32))) }
+        let black = try BrushRaster.context(width: 512, height: 512, mask: true)
+        #expect(throws: (any Error).self) {
+            try AIImageClient.vertexBody(request(image: base, mask: AINanoBananaImages.binaryMask(#require(black.makeImage()), size: CGSize(width: 512, height: 512))))
+        }
+    }
+
+    @Test func transparentSelectionPreservesOriginalPositionAndRejectsOpaqueResults() throws {
+        let cutout = try image(width: 64, height: 64, transparent: true)
+        let path = try AINanoBananaImages.selectionPath(from: cutout, canvas: CGSize(width: 128, height: 128))
+        #expect(path.contains(CGPoint(x: 30, y: 50)))
+        #expect(!path.contains(CGPoint(x: 100, y: 50)))
+        #expect(abs(path.boundingBox.minX - 16) < 1)
+        #expect(abs(path.boundingBox.minY - 32) < 1)
+        #expect(throws: (any Error).self) { try AINanoBananaImages.selectionPath(from: image(), canvas: CGSize(width: 512, height: 512)) }
+        var req = try request(image: image())
+        req.transparentBackground = true
+        let body = try AIImageClient.vertexBody(req)
+        let config = try #require(body["generationConfig"] as? [String: Any])
+        let imageConfig = try #require(config["imageConfig"] as? [String: Any])
+        #expect(imageConfig["background"] as? String == "TRANSPARENT")
+    }
+
+    @Test func multiImageResponsePreservesAllLayersAndSkipsThinkingImages() throws {
+        let thought = Data([1]).base64EncodedString()
+        let background = Data([2]).base64EncodedString()
+        let foreground = Data([3]).base64EncodedString()
+        let body = """
+        {"candidates":[{"content":{"parts":[{"thought":true,"inlineData":{"mimeType":"image/png","data":"\(thought)"}},{"inlineData":{"mimeType":"image/png","data":"\(background)"}},{"inlineData":{"mimeType":"image/png","data":"\(foreground)"}}]}}]}
+        """
+        let result = try AIImageClient.parseVertexImage(Data(body.utf8))
+        #expect(result.data == Data([2]))
+        #expect(result.additionalImages == [Data([3])])
+    }
+
+    @Test @MainActor func decompositionCreatesNativeFolderAndUndoIsAtomic() throws {
+        let session = EditorSession()
+        session.createDocument(width: 64, height: 64, emptyLayer: true)
+        let original = try #require(session.document)
+        let background = try image(width: 64, height: 64)
+        let foreground = try image(width: 64, height: 64, transparent: true)
+        try session.commitNanoBananaLayers([background, foreground], canvas: original.size)
+        let layers = try #require(session.document).layers
+        let group = try #require(layers.first { $0.isGroup })
+        let children = layers.filter { $0.parentID == group.id }
+        #expect(children.count == 2)
+        #expect(children[0].name == L10n.t("Background"))
+        #expect(children.allSatisfy { $0.transform.origin == .zero && $0.transform.size == original.size })
+        session.undo()
+        #expect(session.document?.layers.count == original.layers.count)
+        session.redo()
+        #expect(session.document?.layers.count == layers.count)
+        let beforeFailure = session.document
+        #expect(throws: (any Error).self) { try session.commitNanoBananaLayers([background, background], canvas: original.size) }
+        #expect(session.document == beforeFailure)
+    }
+
+    @Test func upscaleContainsOnlyImageAndUsesDedicatedTask() throws {
+        var req = try request(image: image())
+        req.upscaleResolution = "4K"
+        let body = try AIImageClient.vertexBody(req)
+        let config = try #require(body["generationConfig"] as? [String: Any])
+        let imageConfig = try #require(config["imageConfig"] as? [String: Any])
+        #expect(imageConfig["task"] as? String == "UPSCALE")
+        #expect(imageConfig["imageSize"] as? String == "4K")
+        let parts = AIImageClient.vertexParts(req)
+        #expect(parts.count == 1)
+        #expect(parts[0]["text"] == nil && parts[0]["imageMetadata"] == nil)
+        req.upscaleResolution = "8K"
+        #expect(throws: (any Error).self) { try AIImageClient.vertexBody(req) }
+    }
+
+    @Test @MainActor func selectionAndDecompositionRunThroughTheEditorEntryPoint() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = try AICredentialsStore(fileURL: url, keys: InMemoryAISecretKeyStore())
+        let settings = AISettingsController(store: store)
+        settings.credentials.apiKey = "test"
+        settings.selectedModel = .nanoBanana3
+        let session = EditorSession()
+        session.insertGenerated(try AIImagePipeline.asset(from: image(width: 64, height: 64), name: "Original"))
+        let cutout = try AIImagePipeline.pngData(from: image(width: 64, height: 64, transparent: true))
+        let background = try AIImagePipeline.pngData(from: image(width: 64, height: 64))
+        func client(_ images: [Data]) throws -> AIImageClient {
+            let parts = images.map { ["inlineData": ["mimeType": "image/png", "data": $0.base64EncodedString()]] }
+            let payload = try JSONSerialization.data(withJSONObject: ["candidates": [["content": ["parts": parts]]]])
+            return AIImageClient(session: NanoBananaStub(data: payload))
+        }
+        await session.runNanoBanana(action: .select, target: "left object", details: "", settings: settings, client: try client([cutout]))
+        #expect(session.importError == nil)
+        #expect(session.selection?.path.contains(CGPoint(x: 16, y: 24)) == true)
+        #expect(session.document?.layers.count == 1)
+        #expect(!session.isProjectBusy && !session.isGeneratingAI)
+        await session.runNanoBanana(action: .decompose, target: "", details: "", settings: settings, client: try client([background, cutout]))
+        #expect(session.importError == nil)
+        #expect(session.document?.layers.count == 4)
+        #expect(session.document?.layers.filter { $0.isGroup }.count == 1)
+        session.undo()
+        #expect(session.document?.layers.count == 1)
+    }
+
+    @Test @MainActor func strictLocalCompositeKeepsPixelsImmediatelyOutsideSelection() throws {
+        func solid(_ gray: CGFloat) throws -> CGImage {
+            let context = try BrushRaster.context(width: 64, height: 64, mask: false)
+            context.setFillColor(gray: gray, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+            return try #require(context.makeImage())
+        }
+        let original = try solid(0.2)
+        let session = EditorSession()
+        session.insertGenerated(try AIImagePipeline.asset(from: original, name: "Original"))
+        let selection = DocumentSelection(path: CGPath(rect: CGRect(x: 16, y: 16, width: 16, height: 16), transform: nil), antialiased: false)
+        let work = try AIImagePipeline.workImage(canvas: original, selection: selection)
+        try session.commitAIEdit(generated: solid(0.8), work: work, kind: .fill, selection: selection, preserveUnselected: true)
+        let edited = try #require(session.activeLayer?.asset?.image)
+        let before = try AINanoBananaImages.pixels(original)
+        let after = try AINanoBananaImages.pixels(edited)
+        for point in [(15, 20), (32, 20), (20, 15), (20, 32)] {
+            let offset = (point.1 * 64 + point.0) * 4
+            #expect(Array(before[offset..<(offset + 4)]) == Array(after[offset..<(offset + 4)]))
+        }
+        #expect(before[(20 * 64 + 20) * 4] != after[(20 * 64 + 20) * 4])
+    }
+
+}
+
+
+nonisolated private struct NanoBananaStub: AIURLSessioning {
+    let data: Data
+    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        #expect(request.url?.absoluteString.contains("gemini-nano-banana-3:generateContent") == true)
+        return (data, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+}

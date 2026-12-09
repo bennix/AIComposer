@@ -7,7 +7,11 @@ nonisolated struct AIImageModel: Identifiable, Codable, Hashable, Sendable {
     static let gptImage = AIImageModel(rawValue: "openai/gpt-image-2.5-sunburst")
     static let qwen = AIImageModel(rawValue: "qwen/qwen-image-3.0-pro")
     static let gemini = AIImageModel(rawValue: "google/gemini-3.1-flash-lite-image", usesVertex: true)
-    static let allCases: [AIImageModel] = [.gptImage, .qwen, .gemini]
+    static let nanoBanana3 = AIImageModel(rawValue: "google/gemini-nano-banana-3", usesVertex: true)
+    static let allCases: [AIImageModel] = [.gptImage, .qwen, .gemini, .nanoBanana3]
+
+    var supportsNanoBananaEditing: Bool { rawValue == Self.nanoBanana3.rawValue }
+    var usesVertexAPI: Bool { usesVertex || supportsNanoBananaEditing }
 
     var id: String { rawValue }
     var title: String {
@@ -15,10 +19,11 @@ nonisolated struct AIImageModel: Identifiable, Codable, Hashable, Sendable {
         case Self.gptImage.rawValue: L10n.t("GPT Image 2.5 Sunburst")
         case Self.qwen.rawValue: L10n.t("Qwen Image 3.0 Pro")
         case Self.gemini.rawValue: L10n.t("Gemini 3.1 Flash Lite Image")
+        case Self.nanoBanana3.rawValue: "Nano Banana 3"
         default: rawValue
         }
     }
-    var subtitle: String { usesVertex ? "Google Vertex" : "OpenAI Images" }
+    var subtitle: String { usesVertexAPI ? "Google Vertex" : "OpenAI Images" }
 
     static func resolved(_ raw: String) -> AIImageModel {
         allCases.first { $0.rawValue == raw } ?? AIImageModel(rawValue: raw)

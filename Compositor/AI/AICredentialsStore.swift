@@ -4,6 +4,7 @@ import Security
 
 nonisolated struct AICredentials: Codable, Equatable, Sendable {
     var imageModels: [AIImageModel] = AIImageModel.allCases
+    var modelCatalogVersion: Int = 1
     var baseURL: String
     var apiKey: String
     var defaultModel: String
@@ -26,7 +27,8 @@ nonisolated struct AICredentials: Codable, Equatable, Sendable {
             defaultModel: defaultModel.trimmingCharacters(in: .whitespacesAndNewlines),
             inviteLink: inviteLink.trimmingCharacters(in: .whitespacesAndNewlines),
             multimodalModel: multimodalModel.trimmingCharacters(in: .whitespacesAndNewlines),
-            imageModels: imageModels
+            imageModels: imageModels,
+            modelCatalogVersion: modelCatalogVersion
         )
     }
 
@@ -44,10 +46,11 @@ nonisolated struct AICredentials: Codable, Equatable, Sendable {
         return URL(string: text)
     }
 
-    enum CodingKeys: String, CodingKey { case baseURL, apiKey, defaultModel, inviteLink, multimodalModel, imageModels }
+    enum CodingKeys: String, CodingKey { case baseURL, apiKey, defaultModel, inviteLink, multimodalModel, imageModels, modelCatalogVersion }
 
     init(baseURL: String, apiKey: String, defaultModel: String, inviteLink: String = "",
-         multimodalModel: String = defaultMultimodalModel, imageModels: [AIImageModel] = AIImageModel.allCases) {
+         multimodalModel: String = defaultMultimodalModel, imageModels: [AIImageModel] = AIImageModel.allCases, modelCatalogVersion: Int = 1) {
+        self.modelCatalogVersion = modelCatalogVersion
         self.imageModels = imageModels
         self.baseURL = baseURL
         self.apiKey = apiKey
@@ -59,6 +62,11 @@ nonisolated struct AICredentials: Codable, Equatable, Sendable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         imageModels = try container.decodeIfPresent([AIImageModel].self, forKey: .imageModels) ?? AIImageModel.allCases
+        let oldCatalogVersion = try container.decodeIfPresent(Int.self, forKey: .modelCatalogVersion) ?? 0
+        if oldCatalogVersion < 1, !imageModels.contains(where: { $0.supportsNanoBananaEditing }) {
+            imageModels.append(.nanoBanana3)
+        }
+        modelCatalogVersion = 1
         baseURL = try container.decodeIfPresent(String.self, forKey: .baseURL) ?? Self.defaultBaseURL
         apiKey = try container.decodeIfPresent(String.self, forKey: .apiKey) ?? ""
         defaultModel = try container.decodeIfPresent(String.self, forKey: .defaultModel) ?? AIImageModel.gptImage.rawValue

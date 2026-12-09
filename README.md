@@ -108,3 +108,7 @@ AI 生图与风格重绘等面板现支持四步创作引导，包含 Vibe Shot 
 完整公证 DMG 约 7.36GB，因 GitHub 单个发布文件小于 2GiB 的限制，使用四个分段发布。[安装与校验说明](docs/install-offline-edition.md) · [2.2.0 更新说明](docs/release-notes-2.2.0.md)。合并后与本地公证原件逐字节一致，Sparkle 会提示手动下载。
 
 The complete notarized DMG is distributed as four verified parts. Use the download helper in the release to reconstruct it. Search and resource browsing are offline; AI operations require a model connection.
+
+## Nano Banana 3 原生智能编辑
+
+选择 `google/gemini-nano-banana-3` 后，AI 菜单与工具箱显示智能选物、消除、替换、改色、换纹理、环境光照、透明抠图、独立图层拆分与 2K／4K／8K 放大。图层拆分直接创建原生文件夹和背景／透明前景图层，支持一步撤销。引导式创作加入有来源的长卷、人像、微缩与四格叙事起点。参见[操作与官方参考](docs/nano-banana-3.md)。

@@ -1,7 +1,9 @@
 import Foundation
+import CoreGraphics
 
 nonisolated struct AIGeneratedImage: Sendable {
     let data: Data
+    var additionalImages: [Data] = []
     var revisedPrompt: String?
 }
 
@@ -19,6 +21,11 @@ nonisolated struct AIImageRequest: Sendable {
     /// Same-size black/white selection mask for Vertex / Gemini.
     var coveragePNG: Data? = nil
     var selectionHint: String? = nil
+    var transparentBackground: Bool = false
+    var upscaleResolution: String? = nil
+    var rasterLayers: Bool = false
+    var aspectRatioOverride: String? = nil
+    var resolution: String = "2K"
 }
 
 nonisolated protocol AIURLSessioning: Sendable {
@@ -40,7 +47,7 @@ nonisolated struct AIImageClient: Sendable {
     static func configuration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 180
-        configuration.timeoutIntervalForResource = 180
+        configuration.timeoutIntervalForResource = 900
         return configuration
     }
 
@@ -62,7 +69,7 @@ nonisolated struct AIImageClient: Sendable {
 
     func generate(_ request: AIImageRequest) async throws -> AIGeneratedImage {
         guard request.referencePNGs.count <= 5 else { throw AIImageError.transport("参考图最多 5 张。") }
-        if request.model.usesVertex {
+        if request.model.usesVertexAPI {
             return try await generateVertex(request)
         }
         if request.imagePNG != nil || !request.referencePNGs.isEmpty || request.poseGuidePNG != nil {
@@ -129,26 +136,52 @@ nonisolated struct AIImageClient: Sendable {
         let credentials = request.credentials.trimmed
         guard let openAI = credentials.endpoint else { throw AICredentialError.invalidURL }
         let url = Self.vertexGenerateURL(from: openAI, model: request.model)
-        let parts = Self.vertexParts(request)
-        let body: [String: Any] = [
-            "contents": [["role": "user", "parts": parts]],
-            "generationConfig": [
-                "responseModalities": ["TEXT", "IMAGE"],
-                "imageConfig": [
-                    "aspectRatio": request.size.aspectRatio,
-                    "imageSize": "1K"
-                ]
-            ]
-        ]
+        let body = try Self.vertexBody(request)
         var http = URLRequest(url: url)
         http.httpMethod = "POST"
         http.setValue("Bearer \(credentials.apiKey)", forHTTPHeaderField: "Authorization")
         http.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        http.timeoutInterval = timeout
+        http.timeoutInterval = request.model.supportsNanoBananaEditing ? max(timeout, 600) : timeout
         http.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, response) = try await session.data(for: http)
         try Self.throwIfFailed(data: data, response: response)
         return try Self.parseVertexImage(data)
+    }
+
+    static func vertexBody(_ request: AIImageRequest) throws -> [String: Any] {
+        var imageConfig: [String: Any] = ["aspectRatio": request.size.aspectRatio, "imageSize": "1K"]
+        if request.model.supportsNanoBananaEditing {
+            imageConfig = ["imageSize": request.resolution, "imageOutputOptions": ["mimeType": "image/png"]]
+            if let image = request.imagePNG {
+                let source = try AIImagePipeline.image(from: image)
+                imageConfig["imageSize"] = "\(source.width)x\(source.height)"
+            } else {
+                imageConfig["aspectRatio"] = request.aspectRatioOverride ?? request.size.aspectRatio
+            }
+            if request.coveragePNG != nil {
+                try AINanoBananaImages.validateBinaryRequest(request)
+                imageConfig.removeValue(forKey: "imageSize")
+            }
+            if request.transparentBackground {
+                imageConfig["background"] = "TRANSPARENT"
+            }
+            if let resolution = request.upscaleResolution {
+                guard ["2K", "4K", "8K"].contains(resolution), request.imagePNG != nil,
+                      request.coveragePNG == nil, request.maskPNG == nil,
+                      request.referencePNGs.isEmpty, request.poseGuidePNG == nil else {
+                    throw AIImageError.transport("Upscaling requires one image and a 2K, 4K or 8K resolution.")
+                }
+                try AINanoBananaImages.validateUpscale(try AIImagePipeline.image(from: request.imagePNG!), resolution: resolution)
+                imageConfig["task"] = "UPSCALE"
+                imageConfig["imageSize"] = resolution
+                imageConfig.removeValue(forKey: "aspectRatio")
+            }
+        }
+        var config: [String: Any] = ["responseModalities": ["TEXT", "IMAGE"], "imageConfig": imageConfig]
+        if request.rasterLayers && request.model.supportsNanoBananaEditing {
+            config["thinkingConfig"] = ["thinkingLevel": "HIGH"]
+        }
+        return ["contents": [["role": "user", "parts": vertexParts(request)]], "generationConfig": config]
     }
 
     func recognizeText(credentials: AICredentials, imagePNG: Data, extra: String = "") async throws -> AIRecognizedText {
@@ -186,10 +219,18 @@ nonisolated struct AIImageClient: Sendable {
 
     /// Background photograph, same-size selection mask, and the edit prompt in one request.
     static func vertexParts(_ request: AIImageRequest) -> [[String: Any]] {
+        if request.model.supportsNanoBananaEditing, request.upscaleResolution != nil, let image = request.imagePNG {
+            // Official UPSCALE requests reject every nonblank text part and mask metadata.
+            return [["inlineData": ["mimeType": "image/png", "data": image.base64EncodedString()]]]
+        }
         var parts: [[String: Any]] = []
         if let image = request.imagePNG {
             parts.append(["text": L10n.t("ai.prompt.backgroundPhoto")])
-            parts.append(["inlineData": ["mimeType": "image/png", "data": image.base64EncodedString()]])
+            var part: [String: Any] = ["inlineData": ["mimeType": "image/png", "data": image.base64EncodedString()]]
+            if request.model.supportsNanoBananaEditing, request.coveragePNG != nil {
+                part["imageMetadata"] = ["referenceType": "BASE_IMAGE"]
+            }
+            parts.append(part)
         }
         for (index, image) in request.referencePNGs.enumerated() {
             parts.append(["text": "参考图 \(index + 1) / Reference image \(index + 1). Use as visual reference; follow the user's creation instructions."])
@@ -201,7 +242,9 @@ nonisolated struct AIImageClient: Sendable {
         }
         if let coverage = request.coveragePNG {
             parts.append(["text": L10n.t("ai.prompt.selectionMask")])
-            parts.append(["inlineData": ["mimeType": "image/png", "data": coverage.base64EncodedString()]])
+            var part: [String: Any] = ["inlineData": ["mimeType": "image/png", "data": coverage.base64EncodedString()]]
+            if request.model.supportsNanoBananaEditing { part["imageMetadata"] = ["referenceType": "MASK"] }
+            parts.append(part)
         } else if let mask = request.maskPNG {
             parts.append(["text": L10n.t("ai.prompt.mask")])
             parts.append(["inlineData": ["mimeType": "image/png", "data": mask.base64EncodedString()]])
@@ -215,7 +258,7 @@ nonisolated struct AIImageClient: Sendable {
             parts.append(["text": L10n.t("ai.prompt.returnEditedPhoto")])
             parts.append(["text": L10n.t("ai.prompt.noBorder")])
         }
-        parts.append(["text": L10n.t("ai.prompt.fillFrame")])
+        if !request.transparentBackground && !request.rasterLayers { parts.append(["text": L10n.t("ai.prompt.fillFrame")]) }
         return parts
     }
 
@@ -248,13 +291,17 @@ nonisolated struct AIImageClient: Sendable {
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         let candidates = json?["candidates"] as? [[String: Any]] ?? []
         let parts = (candidates.first?["content"] as? [String: Any])?["parts"] as? [[String: Any]] ?? []
-        for part in parts {
+        var images: [Data] = []
+        for part in parts where part["thought"] as? Bool != true {
             if let inline = part["inlineData"] as? [String: Any] ?? part["inline_data"] as? [String: Any],
-               let b64 = inline["data"] as? String, let decoded = Data(base64Encoded: b64) {
-                return AIGeneratedImage(data: decoded)
+               let b64 = inline["data"] as? String, let decoded = Data(base64Encoded: b64),
+               !decoded.isEmpty {
+                let mime = inline["mimeType"] as? String ?? inline["mime_type"] as? String
+                if mime == nil || mime?.hasPrefix("image/") == true { images.append(decoded) }
             }
         }
-        throw AIImageError.noImageInResponse
+        guard let first = images.first else { throw AIImageError.noImageInResponse }
+        return AIGeneratedImage(data: first, additionalImages: Array(images.dropFirst()))
     }
 
     static func throwIfFailed(data: Data, response: URLResponse) throws {

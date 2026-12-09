@@ -5,6 +5,7 @@ struct ContentView: View {
     /// The Layers panel's width, remembered across launches.
     @AppStorage("layersPanelWidth") private var layersPanelWidth = 252.0
     @Bindable var session: EditorSession
+    @Bindable private var aiSettings = AISettingsController.shared
     var applicationDelegate: CompositorApplicationDelegate? = nil
     @Environment(\.openWindow) private var openWindow
     @State private var canvasFrame: CGRect = .zero
@@ -287,6 +288,22 @@ struct ContentView: View {
                 .buttonStyle(.plain).help(tool.label).accessibilityLabel(tool.label)
                 .foregroundStyle(.primary)
                 .accessibilityAddTraits(session.tool == tool ? .isSelected : [])
+            }
+            if aiSettings.selectedModel.supportsNanoBananaEditing {
+                Divider().padding(.horizontal, 10)
+                ForEach(AINanoBananaAction.allCases) { action in
+                    Button { session.openNanoBanana(action) } label: {
+                        Image(systemName: action.symbol)
+                            .font(.system(size: 17))
+                            .frame(width: 36, height: 36)
+                            .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 7))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Nano Banana 3 · " + action.title)
+                    .accessibilityLabel(action.title)
+                    .accessibilityIdentifier("nanoBananaTool-" + action.rawValue)
+                    .disabled(!session.canOpenNanoBanana)
+                }
             }
             ColorPaletteControls(session: session).padding(.top, 8)
         }

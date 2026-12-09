@@ -13,6 +13,9 @@ struct AICreativeGuide: View {
     @Binding var referenceImages: [AIReferenceImage]
     @Binding var characterPlan: AICharacterPlan
     let apply: (String) -> Void
+    var applyImageFormat: ((String) -> Void)? = nil
+    @Bindable private var aiSettings = AISettingsController.shared
+    @State private var scenarioAspectRatio: String?
     @State private var visualLibrary: AIPromptVisualLibrary?
     @State private var brief = AICreativeBrief()
     @State private var atlas: AIStyleAtlas?
@@ -82,7 +85,13 @@ struct AICreativeGuide: View {
                 if step > 0 { Button("上一步") { step -= 1 } }
                 Spacer()
                 Button(step == 3 ? "使用提示词" : "下一步") {
-                    if step == 3 { apply(preview); dismiss() }
+                    if step == 3 {
+                        apply(preview)
+                        if aiSettings.selectedModel.supportsNanoBananaEditing, let scenarioAspectRatio {
+                            applyImageFormat?(scenarioAspectRatio)
+                        }
+                        dismiss()
+                    }
                     else { if step == 2 { preview = reviewPrompt }; step += 1 }
                 }
                 .buttonStyle(.borderedProminent)
@@ -124,6 +133,21 @@ struct AICreativeGuide: View {
             Text("01 / 你想创作什么？").font(.title3.bold())
             Text("先描述主体与场景，再用风格塑造表达。已有画面重绘时，请描述要保留的内容。")
                 .foregroundStyle(.secondary)
+            if aiSettings.selectedModel.supportsNanoBananaEditing {
+                DisclosureGroup("Nano Banana 3 · 场景起点") {
+                    ForEach(AINanoBananaScenario.allCases) { scenario in
+                        Button(scenario.title) {
+                            brief.subject = scenario.subject
+                            brief.purpose = scenario.purpose
+                            brief.direction = scenario.direction
+                            scenarioAspectRatio = scenario.aspectRatio
+                        }
+                    }
+                    Text("参考零度解说的长卷、真实人像、微缩光影与四格叙事案例，重新编写为可修改的创作起点。")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Link("案例来源 · 零度解说", destination: URL(string: "https://www.freedidi.com/26294.html")!)
+                }
+            }
             TextField("例如：雨后的东京街角，一位撑伞的旅人", text: $brief.subject)
                 .textFieldStyle(.roundedBorder).accessibilityIdentifier("creativeGuideSubject")
             AICharacterGuideView(plan: $characterPlan, references: referenceImages)
