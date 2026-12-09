@@ -187,16 +187,6 @@ struct AINanoBananaTests {
         #expect(before[(20 * 64 + 20) * 4] != after[(20 * 64 + 20) * 4])
     }
 
-}
-
-
-nonisolated private struct NanoBananaStub: AIURLSessioning {
-    let data: Data
-    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
-        #expect(request.url?.absoluteString.contains("gemini-nano-banana-3:generateContent") == true)
-        return (data, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
-    }
-}
 
     @Test @MainActor func nativeAndNanoBananaDialogsDoNotOverlap() {
         let session = EditorSession()
@@ -207,3 +197,12 @@ nonisolated private struct NanoBananaStub: AIURLSessioning {
         #expect(session.canOpen(.generate))
     }
 
+}
+
+nonisolated private struct NanoBananaStub: AIURLSessioning {
+    let data: Data
+    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        #expect(request.url?.absoluteString.contains("gemini-nano-banana-3:generateContent") == true)
+        return (data, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+}
