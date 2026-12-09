@@ -51,7 +51,8 @@ nonisolated enum AINanoBananaAction: String, CaseIterable, Identifiable, Sendabl
 
     func prompt(target: String, details: String, hasSelection: Bool) -> String {
         let target = target.trimmingCharacters(in: .whitespacesAndNewlines)
-        let subject = target.isEmpty ? "the object inside the selected region" : target
+        let defaultTarget = self == .relight ? "the entire scene" : "the object inside the selected region"
+        let subject = target.isEmpty ? defaultTarget : target
         let scope = hasSelection ? "Use the supplied mask as the editable region. " : ""
         let keep = "Keep the camera, geometry, identities, text and all unrelated objects unchanged. Change nothing else."
         switch self {

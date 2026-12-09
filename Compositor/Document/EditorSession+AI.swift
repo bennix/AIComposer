@@ -7,7 +7,7 @@ extension EditorSession {
     }
 
     func canOpen(_ kind: AISheetKind) -> Bool {
-        guard canOpenAIGenerate else { return false }
+        guard canOpenAIGenerate, nanoBananaAction == nil else { return false }
         switch kind.input {
         case .none: return true
         case .canvas, .canvasOrSelection, .expand: return document != nil
@@ -516,7 +516,8 @@ extension EditorSession {
 
 extension EditorSession {
     var canOpenNanoBanana: Bool {
-        AISettingsController.shared.selectedModel.supportsNanoBananaEditing && canOpenAIGenerate && document != nil
+        AISettingsController.shared.selectedModel.supportsNanoBananaEditing && canOpenAIGenerate
+            && document != nil && aiSheet == nil && nanoBananaAction == nil
     }
 
     func openNanoBanana(_ action: AINanoBananaAction) {

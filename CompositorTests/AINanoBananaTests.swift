@@ -197,3 +197,13 @@ nonisolated private struct NanoBananaStub: AIURLSessioning {
         return (data, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
 }
+
+    @Test @MainActor func nativeAndNanoBananaDialogsDoNotOverlap() {
+        let session = EditorSession()
+        #expect(session.canOpen(.generate))
+        session.nanoBananaAction = .decompose
+        #expect(!session.canOpen(.generate))
+        session.nanoBananaAction = nil
+        #expect(session.canOpen(.generate))
+    }
+
