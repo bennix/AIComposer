@@ -45,6 +45,7 @@ xcodebuild -exportArchive -quiet \
   -exportPath "$WORK/export"
 APP_PATH="$WORK/export/$APP.app"
 codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+python3 "$PROJECT_DIR/scripts/verify_release_signing.py" "$APP_PATH"
 
 # Apple notarizes the final container and its nested app in one submission.
 # See https://developer.apple.com/documentation/security/customizing-the-notarization-workflow
