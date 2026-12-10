@@ -13,9 +13,9 @@ macOS image editor with **AI generate / edit**, forked from [robbietilton/Compos
 
 **Download (notarized DMG):** https://github.com/bennix/AIComposer/releases/latest
 
-**2.3.3:** Nano Banana 3 智能物体编辑、完整像素移动、跨图层转移与图层右键合并。支持撤销，离线资源全部保留。详见 [更新说明](docs/release-notes-2.3.3.md)。
+**2.4.0:** 非破坏性修补图层与羽化蒙版、后台 AI 任务、淡蓝色滚动斜纹与等待计时，以及选区优先的明确界面提示。全部离线资源保留。详见 [更新说明](docs/release-notes-2.4.0.md)。
 
-**New in 2.3.3:** Nano Banana object editing, intact off-canvas pixel moves, transfers between layers and contextual layer merging, with undo. All offline resources remain bundled.
+**New in 2.4.0:** Non-destructive repair layers with feathered masks, background AI jobs, scrolling blue status stripes with elapsed time, and explicit selection-first editing. All offline resources remain bundled.
 
 ---
 
@@ -26,7 +26,7 @@ AIComposer 源自开源项目 [Compositor](https://github.com/robbietilton/Compo
 ### AI 能力
 
 - 文生图，结果落在新图层
-- 选区填充、去物体、去字迹：原图、选区蒙版、提示词一并发送，写回当前图层
+- 选区填充、去物体、去字迹：原图、选区蒙版、提示词一并发送，结果进入带可编辑羽化蒙版的新修补图层，保留原图
 - 生成式扩图、替换天空、风格重绘
 - 设置中保存 ZenMux API Key（本机加密）。支持 GPT Image、Qwen Image、Gemini Image
 - 界面：简体中文 / English / 日本語 / 繁體中文 / 한국어
@@ -58,7 +58,7 @@ AIComposer is an AI-enhanced fork of [Compositor](https://github.com/robbietilto
 ### AI features
 
 - Text-to-image onto a new layer
-- Selection fill, object removal, handwriting removal: photo + mask + prompt in one request, written back to the current layer
+- Selection fill, object removal, handwriting removal: photo + mask + prompt in one request, returned on a new repair layer with an editable feathered mask; the original remains intact
 - Generative expand, sky replacement, restyle
 - ZenMux API key stored encrypted on this Mac. Models: GPT Image, Qwen Image, Gemini Image
 - UI: zh-Hans / English / Japanese / zh-Hant / Korean

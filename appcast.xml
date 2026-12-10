@@ -1,16 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
-  <channel>
-    <title>AIComposer</title>
-    <item>
-      <title>AIComposer 2.3.3 — Object Editing and Native Layers</title>
-      <pubDate>Thu, 10 Dec 2026 00:05:56 +0000</pubDate>
-      <sparkle:version>28</sparkle:version>
-      <sparkle:shortVersionString>2.3.3</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
-      <description><![CDATA[<p>Nano Banana object editing, intact off-canvas moves, object transfers and layer context-menu merging. Complete offline resources remain bundled.</p><p>智能物体编辑、完整像素移动、跨图层转移与图层右键合并。完整离线版需手动下载，下载助手逐段校验并重建 DMG。</p>]]></description>
-      <link>https://bennix.github.io/AIComposer/#download</link>
-      <sparkle:informationalUpdate/>
-    </item>
-  </channel>
-</rss>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>AIComposer</title><item>
+<title>AIComposer 2.4.0 — Non-destructive Editing and Background Creation</title>
+<pubDate>Thu, 10 Dec 2026 07:01:51 +0000</pubDate>
+<sparkle:version>29</sparkle:version><sparkle:shortVersionString>2.4.0</sparkle:shortVersionString>
+<sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
+<description><![CDATA[<p>Non-destructive repair masks, background jobs, scrolling blue status stripes and explicit selection-first editing. All offline resources remain bundled.</p><p>非破坏性修补、后台任务、淡蓝色滚动斜纹与选区优先界面。完整离线版需要手动下载；下载助手逐段校验并重建 DMG。</p>]]></description>
+<link>https://bennix.github.io/AIComposer/#download</link><sparkle:informationalUpdate/>
+</item></channel></rss>
