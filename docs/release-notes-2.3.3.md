@@ -17,3 +17,11 @@
 Nano Banana 3 object editing, transparent extraction, foreground/background decomposition and upscaling now connect to native layers. Move selected original pixels beyond the canvas and back without clipping, transfer objects to new or existing layers, and merge layers from their context menu. Transfers and merges support undo. Repeated-action button availability is fixed. All offline resources remain bundled; AI operations require a configured model service.
 
 Download and inspect the release helper to fetch verified parts and reconstruct the full DMG. It does not install or launch the app.
+
+## 签名与公证 / Verification
+
+Developer ID signed; Apple notarization **Accepted**, ticket stapled and Gatekeeper verified.
+
+- DMG: `Compositor-2.3.3.dmg`
+- Bytes: 7361929231
+- SHA-256: `0cd638b0ea83fd9af014e5ea164a3a0933067e05a42da625246a5b60a0ad98cd`

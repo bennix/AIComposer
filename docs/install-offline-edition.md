@@ -1,8 +1,8 @@
 # AIComposer 2.3.3 完整离线版安装
 
 - macOS 26.5 或更新版本；支持 Apple Silicon 与 Intel。
-- 公证 DMG：`Compositor-2.3.3.dmg`，约 7.36GB（精确字节数见发布页 download-manifest.json）。
-- SHA-256：见发布页 `SHA256SUMS` 与 `download-manifest.json`。
+- 公证 DMG：`Compositor-2.3.3.dmg`，7,361,929,231 字节（约 7.36GB）。
+- SHA-256：`0cd638b0ea83fd9af014e5ea164a3a0933067e05a42da625246a5b60a0ad98cd`。
 - 下载分段与合并结果需约 16GB 可用空间；安装 App 另需约 8GB。
 
 GitHub 每个 Release 文件必须小于 2GiB，完整包因此分成四段。
