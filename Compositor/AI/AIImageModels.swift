@@ -202,7 +202,7 @@ nonisolated enum AISheetKind: String, CaseIterable, Identifiable, Sendable {
         case .enhance: L10n.t("Returns a sharper, higher-resolution layer displayed at the original size.")
         case .cleanup: L10n.t("Removes dust, compression, and mild blur while keeping the photo honest.")
         case .restore: L10n.t("Repairs scratches, stains, and fading on archival photographs.")
-        case .fill: L10n.t("Edits the selected pixels or selected objects on their own layers. The surrounding photograph is sent as context; nothing new is added to the Layers list.")
+        case .fill: L10n.t("Creates a new repair layer with an editable feathered mask. The original layers remain intact; toggle the repair layer to compare before and after.")
         case .removeObject: L10n.t("Erases the selected pixels or selected objects and rebuilds a matching background from the surroundings.")
         case .handwriting: L10n.t("Clears pen marks and signatures. Printed type and graphics are kept.")
         case .removeText: L10n.t("Removes captions, labels, and overlaid type. A selection limits the pass.")

@@ -194,7 +194,7 @@ struct AINanoBananaTests {
         #expect(session.selection?.movesPixels == true)
     }
 
-    @Test @MainActor func strictLocalCompositeKeepsPixelsImmediatelyOutsideSelection() throws {
+    @Test @MainActor func strictLocalCompositeKeepsPixelsImmediatelyOutsideSelection() async throws {
         func solid(_ gray: CGFloat) throws -> CGImage {
             let context = try BrushRaster.context(width: 64, height: 64, mask: false)
             context.setFillColor(gray: gray, alpha: 1)
@@ -207,7 +207,10 @@ struct AINanoBananaTests {
         let selection = DocumentSelection(path: CGPath(rect: CGRect(x: 16, y: 16, width: 16, height: 16), transform: nil), antialiased: false)
         let work = try AIImagePipeline.workImage(canvas: original, selection: selection)
         try session.commitAIEdit(generated: solid(0.8), work: work, kind: .fill, selection: selection, preserveUnselected: true)
-        let edited = try #require(session.activeLayer?.asset?.image)
+        #expect(session.document?.layers.first?.asset?.image === original)
+        #expect(session.activeLayer?.mask != nil)
+        let rendered = try await ImageExporter.shared.render(#require(session.projectSnapshot()))
+        let edited = rendered.image
         let before = try AINanoBananaImages.pixels(original)
         let after = try AINanoBananaImages.pixels(edited)
         for point in [(15, 20), (32, 20), (20, 15), (20, 32)] {

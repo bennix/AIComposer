@@ -15,9 +15,9 @@ final class AISettingsController {
 
     private var store: AICredentialsStore?
 
-    init(store: AICredentialsStore? = nil) {
+    init(store: AICredentialsStore? = nil, loadFromStore: Bool = true) {
         self.store = store
-        load()
+        if loadFromStore { load() }
     }
 
     func load() {

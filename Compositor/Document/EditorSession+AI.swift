@@ -5,7 +5,7 @@ extension EditorSession {
     var canOpenAIGenerate: Bool {
         // Always observe generation and delayed busy state before checking the unobserved lock.
         _ = showsBusy
-        return !isGeneratingAI && !isImporting && levels == nil && hueSaturation == nil && filterEdit == nil && !isProjectBusy
+        return hasAIBackgroundCapacity && !isGeneratingAI && !isImporting && levels == nil && hueSaturation == nil && filterEdit == nil && !isProjectBusy
     }
 
     func canOpen(_ kind: AISheetKind) -> Bool {
@@ -60,7 +60,7 @@ extension EditorSession {
         activeLayerID = layer.id
     }
 
-    func runAI(
+    func performAI(
         kind: AISheetKind,
         prompt: String,
         referencePNGs: [Data] = [],
@@ -70,7 +70,8 @@ extension EditorSession {
         expand: (left: Int, right: Int, top: Int, bottom: Int) = (0, 0, 0, 0),
         settings: AISettingsController = .shared,
         nanoBananaAspectRatio: String? = nil,
-        nanoBananaResolution: String = "2K"
+        nanoBananaResolution: String = "2K",
+        client: AIImageClient = AIImageClient()
     ) async {
         let credentials = settings.credentials.trimmed
         guard credentials.hasAPIKey else {
@@ -91,7 +92,6 @@ extension EditorSession {
             isGeneratingAI = false
         }
         do {
-            let client = AIImageClient()
             if kind == .recognizeText {
                 try await runAIRecognizeText(extra: prompt, credentials: credentials, client: client)
                 return
@@ -231,7 +231,7 @@ extension EditorSession {
         return try AIImagePipeline.workImage(canvas: canvas, selection: nil)
     }
 
-    /// The pixel layer the edit should write back to — never a new "AI Fill" layer.
+    /// Source layers for contextual targeting and editable-text conversion.
     func aiTargetLayer() -> ImageLayer? { aiTargetLayers().first }
 
     func aiTargetLayers() -> [ImageLayer] {
@@ -269,20 +269,7 @@ extension EditorSession {
             } else {
                 throw AIImageError.noSelection
             }
-            let seam = try preserveUnselected ? coverage : AIImagePipeline.compositeCoverage(from: coverage, selection: work.selectionInWork)
-            let composited = try AIImagePipeline.compositeIntoOriginal(work.image, generated: generated, coverage: seam)
-            try writeComposited(composited, work: work, selection: selection, actionName: kind.layerName)
-            return
-        }
-        if let target = aiTargetLayers().first,
-           let index = document?.layers.firstIndex(where: { $0.id == target.id }),
-           aiTargetLayers().count == 1 {
-            let asset = try AIImagePipeline.asset(from: generated, name: target.name)
-            var transform = target.transform
-            if kind.upscaleFactor > 1 { transform.size = target.transform.size }
-            beginEdit(kind.layerName)
-            writeLayerPixels(at: index, target: target, asset: asset, transform: transform)
-            endEdit()
+            try insertAIRepair(generated, work: work, coverage: coverage, actionName: kind.layerName)
             return
         }
         let asset = try AIImagePipeline.asset(from: generated, name: kind.layerName)
@@ -293,69 +280,28 @@ extension EditorSession {
     }
 
     func applyAIPatch(_ patch: CGImage, work: AIWorkImage, actionName: String) throws {
-        try writeComposited(patch, work: work, selection: nil, actionName: actionName)
-    }
-
-    private func writeComposited(
-        _ composited: CGImage,
-        work: AIWorkImage,
-        selection: DocumentSelection?,
-        actionName: String
-    ) throws {
-        let targets = aiTargetLayers()
-        guard !targets.isEmpty else {
-            insertGenerated(try AIImagePipeline.asset(from: composited, name: actionName), origin: work.origin)
-            return
+        if let coverage = work.coverage {
+            try insertAIRepair(patch, work: work, coverage: coverage, actionName: actionName)
+        } else {
+            insertGenerated(try AIImagePipeline.asset(from: patch, name: actionName), origin: work.origin)
         }
-        beginEdit(actionName)
-        for target in targets {
-            guard let index = document?.layers.firstIndex(where: { $0.id == target.id }),
-                  let original = target.asset?.image else { continue }
-            let painted: CGImage
-            if AIImagePipeline.layerMatchesWork(target, work: work) {
-                painted = composited
-            } else {
-                let placed = try AIImagePipeline.paint(
-                    composited,
-                    at: work.origin,
-                    workSize: CGSize(width: work.image.width, height: work.image.height),
-                    onto: original,
-                    layerTransform: target.transform
-                )
-                if let selection, let document, !selection.isEmpty {
-                    let mapping = BrushRaster.pixelToDocument(target.transform, width: original.width, height: original.height)
-                    let clip = try selection.clip(canvas: document.size)
-                    painted = try PixelAdjust.blend(placed, over: original, through: clip, pixelToDocument: mapping, isMask: false)
-                } else {
-                    let alpha = try AIImagePipeline.alphaCoverage(from: original)
-                    painted = try AIImagePipeline.compositeIntoOriginal(original, generated: placed, coverage: alpha)
-                }
-            }
-            let asset = (try? AIImagePipeline.asset(from: painted, name: target.name))
-                ?? ImportedImage(image: painted, thumbnail: painted, name: target.name)
-            writeLayerPixels(at: index, target: target, asset: asset, transform: target.transform)
-        }
-        endEdit()
     }
 
-    private func replaceLayerPixels(at index: Int, target: ImageLayer, image: CGImage, actionName: String) {
-        let asset = (try? AIImagePipeline.asset(from: image, name: target.name))
-            ?? ImportedImage(image: image, thumbnail: image, name: target.name)
+    /// Keep generated pixels intact; the editable, inward-feathered mask controls the seam.
+    private func insertAIRepair(_ image: CGImage, work: AIWorkImage, coverage: CGImage, actionName: String) throws {
+        guard let document, document.layers.count < 10_000 else { throw ProjectError.tooLarge }
+        let imagePixels = document.layers.reduce(0) { $0 + ($1.asset.map { $0.image.width * $0.image.height } ?? 0) }
+        let maskPixels = document.layers.reduce(0) { $0 + ($1.mask.map { $0.asset.image.width * $0.asset.image.height } ?? 0) }
+        guard imagePixels + image.width * image.height <= 100_000_000,
+              maskPixels + coverage.width * coverage.height <= 100_000_000 else { throw ProjectError.tooLarge }
+        let feathered = try AIImagePipeline.repairCoverage(coverage, selection: work.selectionInWork)
+        var layer = ImageLayer(asset: try AIImagePipeline.asset(from: image, name: actionName), origin: work.origin)
+        layer.mask = LayerMask(asset: try LayerMask.asset(from: feathered))
         beginEdit(actionName)
-        writeLayerPixels(at: index, target: target, asset: asset, transform: target.transform)
+        self.document?.layers.append(layer)
+        activeLayerID = layer.id
+        isMaskSelected = true
         endEdit()
-    }
-
-    /// Writes pixels in place and drops live text: the raster no longer matches the source letters.
-    private func writeLayerPixels(at index: Int, target: ImageLayer, asset: ImportedImage, transform: LayerTransform) {
-        document?.layers[index] = ImageLayer(
-            id: target.id, asset: asset, name: target.name,
-            isVisible: target.isVisible, transform: transform,
-            parentID: target.parentID, isGroup: false,
-            opacity: target.opacity, blendMode: target.blendMode,
-            mask: target.mask, maskSourceID: target.maskSourceID,
-            adjustment: target.adjustment, shape: target.shape
-        )
     }
 
     private func runAIRecognizeText(
@@ -552,7 +498,7 @@ extension EditorSession {
         }
     }
 
-    func runNanoBanana(
+    func performNanoBanana(
         action: AINanoBananaAction,
         target: String,
         details: String,

@@ -58,6 +58,10 @@ struct AINanoBananaSheet: View {
                         .font(.caption).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            if action != .upscale {
+                Text(L10n.t("Runs in background. Manage requests from the AI task button above Layers."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             HStack {
                 Button("Cancel") { session.nanoBananaAction = nil }.keyboardShortcut(.cancelAction)
                 Spacer()
@@ -96,7 +100,7 @@ struct AINanoBananaSheet: View {
             return L10n.t("Lighting updates the whole environment, including shadows and reflections. The result is added as a new layer.")
         }
         return hasSelection
-            ? L10n.t("The current selection limits this edit. Include the old object's shadow and reflection when removing or replacing it. Unselected pixels are preserved locally.")
+            ? L10n.t("The selection creates a new repair layer with an editable feathered mask. Include the old object's shadow and reflection when removing or replacing it. The original layer stays intact.")
             : L10n.t("Describe the object precisely, or use Smart Object Selection first for a bounded edit. A full-scene result is added as a new layer.")
     }
 

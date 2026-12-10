@@ -194,6 +194,15 @@ nonisolated enum AIImagePipeline {
         return try feather(inset, radius: min(5, max(2, edge * 0.02)))
     }
 
+    /// Feather inward without revealing any pixels outside the captured selection.
+    static func repairCoverage(_ coverage: CGImage, selection: CGRect?) throws -> CGImage {
+        let soft = try compositeCoverage(from: coverage, selection: selection)
+        let clipped = CIImage(cgImage: soft).applyingFilter("CIMultiplyCompositing", parameters: [
+            kCIInputBackgroundImageKey: CIImage(cgImage: coverage)
+        ])
+        return try renderMask(clipped, width: coverage.width, height: coverage.height)
+    }
+
     static func morph(_ coverage: CGImage, radius: CGFloat, dilate: Bool) throws -> CGImage {
         let amount = max(0, radius)
         guard amount > 0.01 else { return coverage }

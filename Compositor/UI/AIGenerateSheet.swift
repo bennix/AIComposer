@@ -103,6 +103,10 @@ struct AIStudioSheet: View {
             if let error = characterPlan.validation(references: referenceImages.map(\.characterReference)) {
                 Text(error).font(.caption).foregroundStyle(.orange)
             }
+            if kind != .expand && kind != .recognizeText {
+                Text(L10n.t("Runs in background. Manage requests from the AI task button above Layers."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             HStack {
                 Button("Cancel") { session.aiSheet = nil }
                     .keyboardShortcut(.cancelAction)

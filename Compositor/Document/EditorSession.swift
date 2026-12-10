@@ -519,6 +519,8 @@ final class EditorSession {
     var importError: String? { didSet { resumeFileRequests() } }
     var nanoBananaAction: AINanoBananaAction? { didSet { resumeFileRequests() } }
     var aiSheet: AISheetKind? { didSet { resumeFileRequests() } }
+    var aiBackgroundJobs: [AIBackgroundJob] = []
+    @ObservationIgnored var aiBackgroundTasks: [UUID: Task<Void, Never>] = [:]
     var isGeneratingAI = false { didSet { resumeFileRequests() } }
     var showsConversionSheet = false { didSet { resumeFileRequests() } }
     var conversionRequest: PSDConversionRequest?

@@ -11,6 +11,7 @@ struct LayersPanel: View {
             HStack {
                 Text("Layers").font(.system(size: 12, weight: .semibold))
                 Spacer()
+                AIBackgroundTaskMenu(session: session)
                 Text("\(session.document?.layers.count ?? 0)").font(.caption.monospacedDigit()).foregroundStyle(.tertiary)
                     .accessibilityIdentifier("layerCount")
             }.padding(18)

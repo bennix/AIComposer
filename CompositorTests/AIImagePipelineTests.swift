@@ -275,7 +275,7 @@ struct AIImagePipelineTests {
     }
 
     @MainActor
-    @Test func selectionEditWritesTheExistingLayer() throws {
+    @Test func selectionEditCreatesMaskedRepairWithoutChangingTheSource() async throws {
         let session = EditorSession()
         session.createDocument(width: 40, height: 30)
         let photo = try color(width: 40, height: 30, red: 0, green: 0.4, blue: 0)
@@ -288,10 +288,12 @@ struct AIImagePipelineTests {
         let work = try AIImagePipeline.workImage(canvas: photo, selection: selection)
         let generated = try color(width: 40, height: 30, red: 1, green: 0, blue: 1)
         try session.commitAIEdit(generated: generated, work: work, kind: .fill, selection: selection)
-        #expect(session.document?.layers.count == 1)
+        #expect(session.document?.layers.count == 2)
         #expect(session.document?.layers.first?.id == layerID)
-        #expect(session.document?.layers.first?.name == "Photo")
-        let result = try #require(session.activeLayer?.asset?.image)
+        #expect(session.document?.layers.first?.asset?.image === photo)
+        #expect(session.activeLayer?.mask != nil)
+        let rendered = try await ImageExporter.shared.render(#require(session.projectSnapshot()))
+        let result = rendered.image
         let kept = try sample(result, x: 1, y: 1)
         let edited = try sample(result, x: 14, y: 12)
         #expect(kept.g > kept.r)

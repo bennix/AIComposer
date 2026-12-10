@@ -19118,6 +19118,136 @@
           }
         }
       }
+    },
+    "Background AI tasks": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后台 AI 任务"
+          }
+        }
+      }
+    },
+    "Keep editing layers and selections while AI runs.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待 AI 时可继续切换图层和绘制选区。"
+          }
+        }
+      }
+    },
+    "Cancel task": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消任务"
+          }
+        }
+      }
+    },
+    "Dismiss task": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭任务"
+          }
+        }
+      }
+    },
+    "Result ready. Your current edits were preserved.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结果已就绪，已保留你当前的编辑。"
+          }
+        }
+      }
+    },
+    "Apply Result": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用结果"
+          }
+        }
+      }
+    },
+    "Finish the current edit and return to the original canvas to apply.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束当前编辑并返回原画布后即可应用。"
+          }
+        }
+      }
+    },
+    "Completed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成"
+          }
+        }
+      }
+    },
+    "Cancelled": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消"
+          }
+        }
+      }
+    },
+    "No image returned.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未返回图像。"
+          }
+        }
+      }
+    },
+    "Creates a new repair layer with an editable feathered mask. The original layers remain intact; toggle the repair layer to compare before and after.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认新建修补图层，并附带可编辑的羽化蒙版。保留原始图层，切换修补层显隐即可对比前后。"
+          }
+        }
+      }
+    },
+    "The selection creates a new repair layer with an editable feathered mask. Include the old object's shadow and reflection when removing or replacing it. The original layer stays intact.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选区修改会新建带可编辑羽化蒙版的修补图层，保留原图。消除或替换时，请把旧阴影和反射也包含在选区中。"
+          }
+        }
+      }
+    },
+    "Runs in background. Manage requests from the AI task button above Layers.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提交后在后台运行，可从图层面板顶部的 AI 任务按钮查看、取消或应用结果。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

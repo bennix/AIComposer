@@ -31,6 +31,8 @@ final class DocumentHistory {
         savedRevision = revision
     }
 
+    /// Background results must not join an in-progress gesture undo transaction.
+    var isEditing: Bool { depth > 0 }
     var canUndo: Bool { depth == 0 && !past.isEmpty }
     var canRedo: Bool { depth == 0 && !future.isEmpty }
     var undoName: String { past.last?.name ?? "" }
