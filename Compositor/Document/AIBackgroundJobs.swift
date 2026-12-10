@@ -5,6 +5,7 @@ struct AIBackgroundJob: Identifiable {
     enum State { case running, ready, completed, failed, cancelled }
     let id: UUID
     let title: String
+    let startedAt = Date()
     let documentID: UUID?
     let canvasSize: CGSize?
     let anchorID: UUID?

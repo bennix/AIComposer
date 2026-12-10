@@ -19248,6 +19248,56 @@
           }
         }
       }
+    },
+    "AI generating · %d tasks": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 正在生成 · %d 个任务"
+          }
+        }
+      }
+    },
+    "AI results ready · %d": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 结果已就绪 · %d 个"
+          }
+        }
+      }
+    },
+    "AI tasks failed · %d": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 任务失败 · %d 个"
+          }
+        }
+      }
+    },
+    "Elapsed time": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已等待时间"
+          }
+        }
+      }
+    },
+    "Open the AI task button above Layers for details, cancellation and results.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可从图层面板顶部的 AI 任务按钮查看详情、取消任务或应用结果。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

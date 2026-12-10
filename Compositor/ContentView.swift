@@ -328,7 +328,9 @@ struct ContentView: View {
                 Text("sRGB · Transparent")
             } else { Text("Ready when you are") }
             Spacer()
-            if session.showsBusy {
+            if session.aiBackgroundJobs.contains(where: { $0.state == .running || $0.state == .ready || $0.state == .failed }) {
+                AIBackgroundStatusView(jobs: session.aiBackgroundJobs)
+            } else if session.showsBusy {
                 ProgressView().controlSize(.mini)
                 Text("Working…")
             } else if session.isGeneratingAI {
@@ -343,6 +345,11 @@ struct ContentView: View {
         }
         .font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
         .padding(.horizontal, 18).frame(height: 30)
+        .background {
+            if session.isGeneratingAI || session.aiBackgroundJobs.contains(where: { $0.state == .running }) {
+                AIStatusStripeBackground()
+            }
+        }
         .accessibilityElement(children: .contain)
     }
 }
