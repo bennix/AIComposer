@@ -14,6 +14,7 @@ struct AINanoBananaSheet: View {
     @State private var upscaleResolution = "2K"
 
     private var hasSelection: Bool { session.selection?.isEmpty == false }
+    private var usesSelection: Bool { hasSelection && !action.usesWholeCanvas }
     private var canApply: Bool {
         settings.selectedModel.supportsNanoBananaEditing && settings.credentials.hasAPIKey && !session.isGeneratingAI
             && (action.usesWholeCanvas && !action.needsTarget || (!action.needsTarget && hasSelection) || !target.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -27,8 +28,23 @@ struct AINanoBananaSheet: View {
             if !settings.credentials.hasAPIKey {
                 Text("Add your API key in AI Settings before editing.").foregroundStyle(.orange)
             }
+            if usesSelection {
+                VStack(alignment: .leading, spacing: 5) {
+                    Label(L10n.t("Using current selection"), systemImage: "checkmark.circle.fill")
+                        .font(.callout.weight(.semibold)).foregroundStyle(Color.accentColor)
+                    Text(L10n.t(action.needsDetails
+                        ? "The selection is the edit target. Describe your requested change below; no object position is required."
+                        : "The selection is the edit target. No additional object position is required."))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                .accessibilityIdentifier("nanoBananaSelectionScope")
+            }
             if action != .decompose && action != .upscale {
-                TextField(action == .relight ? "Lighting target (optional)" : "Target object and position", text: $target)
+                TextField(L10n.t(action == .relight ? "Lighting target (optional)"
+                    : usesSelection ? "Target description (optional; current selection is used)"
+                    : "Target object and position"), text: $target)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("nanoBananaTarget")
             }
@@ -38,7 +54,7 @@ struct AINanoBananaSheet: View {
                 }
             }
             if action.needsDetails {
-                Text(action == .relight ? "Lighting and environment" : "Requested change").font(.headline)
+                Text(L10n.t(action == .relight ? "Lighting and environment" : "Requested change")).font(.headline)
                 TextEditor(text: $details)
                     .frame(height: 90)
                     .padding(6)
@@ -53,7 +69,7 @@ struct AINanoBananaSheet: View {
             }
             Text(guidance).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if action != .upscale {
-                DisclosureGroup("Review editing instruction") {
+                DisclosureGroup(L10n.t("Review editing instruction")) {
                     Text(action.prompt(target: target, details: details, hasSelection: hasSelection && !action.usesWholeCanvas))
                         .font(.caption).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 }
@@ -63,9 +79,9 @@ struct AINanoBananaSheet: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             HStack {
-                Button("Cancel") { session.nanoBananaAction = nil }.keyboardShortcut(.cancelAction)
+                Button(L10n.t("Cancel")) { session.nanoBananaAction = nil }.keyboardShortcut(.cancelAction)
                 Spacer()
-                Button(session.isGeneratingAI ? "Working…" : "Apply") {
+                Button(L10n.t(session.isGeneratingAI ? "Working…" : usesSelection ? "Apply to Selection" : "Apply")) {
                     Task {
                         await session.runNanoBanana(action: action, target: target, details: details,
                                                     referencePNGs: references.map(\.png), upscaleResolution: upscaleResolution)

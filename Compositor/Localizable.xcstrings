@@ -196,7 +196,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "目标物体及其位置"
+            "value": "目标物体及位置（无选区时请填写）"
           }
         }
       }
@@ -226,7 +226,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "希望如何修改"
+            "value": "修改内容"
           }
         }
       }
@@ -19295,6 +19295,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "可从图层面板顶部的 AI 任务按钮查看详情、取消任务或应用结果。"
+          }
+        }
+      }
+    },
+    "Using current selection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用当前选区"
+          }
+        }
+      }
+    },
+    "The selection is the edit target. Describe your requested change below; no object position is required.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认以当前选区为编辑目标。只需在下方填写修改内容，无需重复描述物体位置。"
+          }
+        }
+      }
+    },
+    "The selection is the edit target. No additional object position is required.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认以当前选区为编辑目标，无需额外填写物体位置。"
+          }
+        }
+      }
+    },
+    "Target description (optional; current selection is used)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补充目标说明（选填，默认使用当前选区）"
+          }
+        }
+      }
+    },
+    "Apply to Selection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用到当前选区"
           }
         }
       }
