@@ -13,6 +13,10 @@ macOS image editor with **AI generate / edit**, forked from [robbietilton/Compos
 
 **Download (notarized DMG):** https://github.com/bennix/AIComposer/releases/latest
 
+**2.3.3:** Nano Banana 3 智能物体编辑、完整像素移动、跨图层转移与图层右键合并。支持撤销，离线资源全部保留。详见 [更新说明](docs/release-notes-2.3.3.md)。
+
+**New in 2.3.3:** Nano Banana object editing, intact off-canvas pixel moves, transfers between layers and contextual layer merging, with undo. All offline resources remain bundled.
+
 ---
 
 ## AIComposer 中文

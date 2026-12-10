@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AIComposer — 真实参考，离线灵感，原生创作</title>
-  <meta name="description" content="AIComposer 2.2.0 for Mac. 39 style cards, 23,196 original prompts and 43,943 bundled reference images. Offline search and browsing, guided creation, IK posing and native layer editing.">
+  <meta name="description" content="AIComposer 2.3.3 for Mac. 39 style cards, 23,196 original prompts and 43,943 bundled reference images. Offline guided creation, Nano Banana object editing, foreground/background layers, object transfers and contextual layer merging.">
   <link rel="icon" href="./favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="./icon.png">
   <style>
@@ -183,16 +183,16 @@
         <p class="lead" data-lang="en">39 style cards, 23,196 original prompts and 43,943 reference images, all bundled with the app. Choose a visual direction, inspect real examples, and bring your prompt into a native layer editor. Search and browse offline; AI adaptation and generation connect to your configured model service.</p>
         <div class="actions">
           <a class="btn primary" href="#download">
-            <span data-lang="zh">下载完整离线版</span>
-            <span data-lang="en">Get the offline edition</span>
+            <span data-lang="zh">下载 2.3.3 完整离线版</span>
+            <span data-lang="en">Get version 2.3.3</span>
           </a>
           <a class="btn ghost" href="https://github.com/bennix/AIComposer">GitHub</a>
         </div>
-        <p class="meta" data-lang="zh">macOS 26.5 · AIComposer 2.2.0 · Developer ID 签名并经 Apple 公证</p>
-        <p class="meta" data-lang="en">macOS 26.5 · AIComposer 2.2.0 · Developer ID signed and Apple notarized</p>
+        <p class="meta" data-lang="zh">macOS 26.5 · AIComposer 2.3.3 · Developer ID 签名并经 Apple 公证</p>
+        <p class="meta" data-lang="en">macOS 26.5 · AIComposer 2.3.3 · Developer ID signed and Apple notarized</p>
       </div>
       <aside class="guide-preview" aria-label="Creative flow preview">
-        <div class="preview-top"><span>AIComposer / Creative guide</span><span class="release">2.2.0</span></div>
+        <div class="preview-top"><span>AIComposer / Creative guide</span><span class="release">2.3.3</span></div>
         <h2 data-lang="zh">把资料库变成创作流</h2><h2 data-lang="en">Turn references into direction.</h2>
         <p class="preview-hint" data-lang="zh">点选步骤，预览创作流程</p><p class="preview-hint" data-lang="en">Choose a step to preview the flow</p>
         <div class="flow-tabs" role="group" aria-label="Creative flow steps">
@@ -213,7 +213,7 @@
 
 
     <section class="library-feature" id="offline-library">
-      <div class="section-heading"><div><div class="kicker">2.2.0 / The offline edition</div><h2 data-lang="zh">一整座灵感库，已经在你的 Mac 里。</h2><h2 data-lang="en">An entire reference library. Already on your Mac.</h2></div></div>
+      <div class="section-heading"><div><div class="kicker">2.3.3 / The offline edition</div><h2 data-lang="zh">一整座灵感库，已经在你的 Mac 里。</h2><h2 data-lang="en">An entire reference library. Already on your Mac.</h2></div></div>
       <div class="library-stats">
         <div><strong>39</strong><span data-lang="zh">风格卡</span><span data-lang="en">Style cards</span></div>
         <div><strong>23,196</strong><span data-lang="zh">原始提示词与帖子</span><span data-lang="en">Original prompts &amp; posts</span></div>
@@ -268,26 +268,29 @@
     </section>
 
     <section id="download" class="download-section">
-      <div class="kicker">Download / 2.2.0 · Build 23</div>
+      <div class="kicker">Download / 2.3.3 · Build 28</div>
       <h2 data-lang="zh">把完整离线版带回你的 Mac。</h2><h2 data-lang="en">Bring the offline edition to your Mac.</h2>
       <p data-lang="zh">完整公证 DMG 约 <strong>7.36GB</strong>，支持 Apple Silicon 与 Intel，要求 macOS 26.5 或更新版本。GitHub 每个发布文件限制小于 2GiB，因此下载分成四段，合并后与本地公证原件逐字节一致。</p>
       <p data-lang="en">The complete notarized DMG is about <strong>7.36GB</strong>, for Apple Silicon and Intel on macOS 26.5 or later. GitHub limits each release asset to under 2GiB, so the download uses four parts that reconstruct the original notarized DMG byte-for-byte.</p>
-      <div class="actions"><a class="btn primary" href="https://github.com/bennix/AIComposer/releases/tag/v2.2.0"><span data-lang="zh">打开 2.2.0 下载页</span><span data-lang="en">Open the 2.2.0 release</span></a><a class="btn ghost" href="https://github.com/bennix/AIComposer/releases/download/v2.2.0/download-aicomposer.command"><span data-lang="zh">查看 / 下载合并助手</span><span data-lang="en">View / download helper</span></a></div>
+      <div class="actions"><a class="btn primary" href="https://github.com/bennix/AIComposer/releases/tag/v2.3.3"><span data-lang="zh">打开 2.3.3 下载页</span><span data-lang="en">Open the 2.3.3 release</span></a><a class="btn ghost" href="https://github.com/bennix/AIComposer/releases/download/v2.3.3/download-aicomposer.command"><span data-lang="zh">查看 / 下载合并助手</span><span data-lang="en">View / download helper</span></a></div>
       <h3 data-lang="zh">在终端运行，自动下载、合并并校验</h3><h3 data-lang="en">Run in Terminal to download, join and verify</h3>
       <p class="small" data-lang="zh">此命令先保存可查看的下载助手，再运行它；仅准备安装包，不会安装或启动 App。需要约 16GB 可用空间保存分段与合并后的 DMG，安装 App 另需约 8GB。网络中断后可运行同一命令重试。</p>
       <p class="small" data-lang="en">This command saves an inspectable helper and runs it. It prepares the DMG without installing or launching the app. Allow about 16GB for the parts and reconstructed DMG, plus about 8GB to install the app. Run it again after an interrupted download.</p>
-      <pre class="download-command"><code id="download-code">curl -fL https://github.com/bennix/AIComposer/releases/download/v2.2.0/download-aicomposer.command -o "$HOME/Downloads/download-aicomposer.command" &amp;&amp; bash "$HOME/Downloads/download-aicomposer.command"</code></pre>
+      <pre class="download-command"><code id="download-code">curl -fL https://github.com/bennix/AIComposer/releases/download/v2.3.3/download-aicomposer.command -o "$HOME/Downloads/download-aicomposer.command" &amp;&amp; bash "$HOME/Downloads/download-aicomposer.command"</code></pre>
       <button class="lang" type="button" id="copy-download"><span data-lang="zh">复制下载命令</span><span data-lang="en">Copy download command</span></button><span id="copy-status" class="small" role="status"></span>
       <p class="small" data-lang="zh">也可以从发布页手动下载四段，再按 <a href="https://github.com/bennix/AIComposer/blob/main/docs/install-offline-edition.md">安装说明</a> 合并。首次从 2.1 升级到完整离线版需要手动下载；不会自动下载数 GB 数据。</p>
       <p class="small" data-lang="en">You can also download all four parts manually and follow the <a href="https://github.com/bennix/AIComposer/blob/main/docs/install-offline-edition.md">installation guide</a>. Moving from 2.1 to the complete offline edition requires a manual download; multi-GB data is not downloaded automatically.</p>
     </section>
 
     <section id="release-notes">
-      <div class="kicker">What’s new / 2026.11.12</div><h2 data-lang="zh">2.2.0 更新说明</h2><h2 data-lang="en">What’s new in 2.2.0</h2>
+      <div class="kicker">What’s new / 2026.12.10</div><h2 data-lang="zh">2.3.3 更新说明</h2><h2 data-lang="en">What’s new in 2.3.3</h2>
       <div class="grid">
-        <article class="tile"><h3 data-lang="zh">双 Skill 融入引导</h3><h3 data-lang="en">Two skills, one guide</h3><p data-lang="zh">视觉方向 → 真实案例 → 可编辑创作说明 → 中英文新提示词，接入现有图层与人物工作流。</p><p data-lang="en">Art direction → real references → an editable creative spec → bilingual derived prompts, connected to layers and character direction.</p></article>
-        <article class="tile"><h3 data-lang="zh">全部资料离线内置</h3><h3 data-lang="en">Fully bundled resources</h3><p data-lang="zh">23,196 条原文、39 张风格卡和 43,943 张图片随应用打包。逐文件校验，检索和看图不依赖在线图片地址。</p><p data-lang="en">23,196 originals, 39 cards and 43,943 images ship in the app. File-level verification; search and viewing do not depend on live image URLs.</p></article>
-        <article class="tile"><h3 data-lang="zh">来源可追溯</h3><h3 data-lang="en">Traceable evidence</h3><p data-lang="zh">保留原文、译文、作者与来源链接；相关结果明确标注缺少的条件，上游引用缺口不会被补造。</p><p data-lang="en">Originals, translations, authors and source links stay separate. Related matches disclose missing constraints; missing source citations are not invented.</p></article>
+        <article class="tile"><h3 data-lang="zh">Nano Banana 3 专属工具</h3><h3 data-lang="en">Nano Banana 3 editing</h3><p data-lang="zh">选择 google/gemini-nano-banana-3 后，菜单与工具箱显示智能选物、消除、替换、改色、换纹理及环境光照；其他模型保持原有界面。</p><p data-lang="en">Select google/gemini-nano-banana-3 to reveal object selection, removal, replacement, recoloring, texture and lighting tools. Other models keep their existing interface.</p></article>
+        <article class="tile"><h3 data-lang="zh">物体像素，随选区一起移动</h3><h3 data-lang="en">Move the pixels with the selection</h3><p data-lang="zh">选物后直接拖动或使用方向键移动原始像素。物体移出画布或被界面遮挡后再移回，像素依然完整；连续操作不再锁住按钮。</p><p data-lang="en">Drag or nudge the original object pixels with their selection. Moving beyond the canvas and back preserves the whole object; repeated operations no longer leave buttons disabled.</p></article>
+        <article class="tile"><h3 data-lang="zh">移到新图层或现有图层</h3><h3 data-lang="en">Transfer objects between layers</h3><p data-lang="zh">选区工具栏可将物体移到新建或已有图层，保持画布位置并剪除源图层所选像素。源与目标的变化可一步撤销。</p><p data-lang="en">Move an object to a new or existing layer from the selection toolbar, keeping its position and cutting the selected source pixels. Undo both changes in one step.</p></article>
+        <article class="tile"><h3 data-lang="zh">背景与前景，独立编辑</h3><h3 data-lang="en">Separate background and foreground</h3><p data-lang="zh">透明抠图与背景／前景拆分直接生成原生图层；可继续移动、加蒙版和保存。另有 2K、4K、8K 放大，实际输出取决于模型服务。</p><p data-lang="en">Transparent extraction and background/foreground decomposition create native editable layers. Move, mask and save them, or request 2K, 4K or 8K upscaling through your model service.</p></article>
+        <article class="tile"><h3 data-lang="zh">右键合并图层</h3><h3 data-lang="en">Merge from the layer menu</h3><p data-lang="zh">在图层列表右键：单选向下合并，多选合并图层，文件夹合并组。复用原有合成逻辑，支持撤销。</p><p data-lang="en">Right-click a layer to merge down, merge a multi-selection, or merge a group. Uses the existing compositor and supports undo.</p></article>
+        <article class="tile"><h3 data-lang="zh">离线灵感库，自由配置模型</h3><h3 data-lang="en">Offline inspiration, configurable models</h3><p data-lang="zh">保留 39 张风格卡、23,196 条原始提示词和 43,943 张内置图片。支持添加与删除模型；资源检索离线可用，AI 编辑需要已配置的模型连接。</p><p data-lang="en">Keep all 39 style cards, 23,196 original prompts and 43,943 bundled images. Add or remove models. Resource search works offline; AI editing requires your configured model connection.</p></article>
       </div>
     </section>
 
