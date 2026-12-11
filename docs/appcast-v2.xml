@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>AIComposer</title><item>
-<title>AIComposer 2.4.1 — Layered PSD Export and Workflow Recording</title>
-<pubDate>Fri, 11 Dec 2026 01:51:25 +0000</pubDate>
-<sparkle:version>30</sparkle:version><sparkle:shortVersionString>2.4.1</sparkle:shortVersionString>
-<sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
-<description><![CDATA[<p>Layered PSD export and Save As PSD copies, plus a real workflow recording on the landing page. All offline reference resources remain bundled.</p><p>新增 PSD 导出与另存为副本；完整离线版需要手动下载。下载助手逐段校验并重建公证 DMG。</p>]]></description>
-<link>https://bennix.github.io/AIComposer/#download</link><sparkle:informationalUpdate/>
-</item></channel></rss>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>AIComposer</title>
+    <item>
+      <title>AIComposer 2.4.6 — Complete Offline Edition</title>
+      <pubDate>Fri, 11 Dec 2026 12:50:00 +0000</pubDate>
+      <sparkle:version>35</sparkle:version>
+      <sparkle:shortVersionString>2.4.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p>39 style cards, 23,196 originals and 43,943 bundled images. The complete offline edition is a 7.36GB manual download; visit the download page for the verified multipart helper.</p><p>完整离线版包含全部图片，需要手动下载与合并，不会自动下载数 GB 资源。</p>]]></description>
+      <link>https://bennix.github.io/AIComposer/#download</link>
+      <sparkle:informationalUpdate/>
+    </item>
+  </channel>
+</rss>

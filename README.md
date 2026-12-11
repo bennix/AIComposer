@@ -13,7 +13,7 @@ macOS image editor with **AI generate / edit**, forked from [robbietilton/Compos
 
 **Download (notarized DMG):** https://github.com/bennix/AIComposer/releases/latest
 
-**本地开发版 2.4.5：** AI 语义分拆使用模型返回的黑白蒙版（同时兼容透明抠图），针对当前像素图层，按人物、汽车、树木、天空、路面、文字或指定部件分别创建有名称的透明图层，使用原始像素生成对象图层，按对象边界裁切并保留位置、透明范围和所属分组，未归类像素单独保留；兼容多种模型名称 JSON 格式；名称缺失或数量不匹配时使用可重命名的临时编号，避免仅因命名信息不完整而丢弃有效蒙版；支持填写拆分粒度，入口在“图层 → AI 语义分拆当前图层…”及右键菜单。多选图层后可右键“合并所选图层”，支持一步撤销。当前公开公证下载仍为 2.4.1。
+**2.4.6：** 图层右键新增“智能补全该层空洞”，补全内部封闭透明区域并生成带蒙版的独立修补图层，保留原层及外部透明背景，没有空洞时不调用模型。 AI 语义分拆使用模型返回的黑白蒙版（同时兼容透明抠图），针对当前像素图层，按人物、汽车、树木、天空、路面、文字或指定部件分别创建有名称的透明图层，使用原始像素生成对象图层，按对象边界裁切并保留位置、透明范围和所属分组，未归类像素单独保留；兼容多种模型名称 JSON 格式；名称缺失或数量不匹配时使用可重命名的临时编号，避免仅因命名信息不完整而丢弃有效蒙版；支持填写拆分粒度，入口在“图层 → AI 语义分拆当前图层…”及右键菜单。多选图层后可右键“合并所选图层”，支持一步撤销。[2.4.6 更新说明](docs/release-notes-2.4.6.md)。
 
 **2.4.1:** 新增“导出 PSD…”与“另存为 PSD…”，保留独立像素图层、分组与对齐蒙版。保留非破坏性修补、后台任务与完整离线资源。详见 [更新说明](docs/release-notes-2.4.1.md) 与 [操作实录](https://bennix.github.io/AIComposer/#demo)。
 
@@ -111,7 +111,7 @@ AI 生图与风格重绘等面板现支持四步创作引导，包含 Vibe Shot 
 
 39 张风格卡、23,196 条原始文本，以及 43,943 张内置图片（OIP 38,519 + OpenNana 5,424）。检索和浏览无需联网；AI 整理及生图仍连接设置中的模型服务。
 
-完整公证 DMG 约 7.37GB，因 GitHub 单个发布文件小于 2GiB 的限制，使用四个分段发布。[安装与校验说明](docs/install-offline-edition.md) · [2.4.1 更新说明](docs/release-notes-2.4.1.md)。合并后与本地公证原件逐字节一致，Sparkle 会提示手动下载。
+完整公证 DMG 约 7.36GB，因 GitHub 单个发布文件小于 2GiB 的限制，使用四个分段发布。[安装与校验说明](docs/install-offline-edition.md) · [2.4.6 更新说明](docs/release-notes-2.4.6.md)。合并后与本地公证原件逐字节一致，Sparkle 会提示手动下载。
 
 The complete notarized DMG is distributed as four verified parts. Use the download helper in the release to reconstruct it. Search and resource browsing are offline; AI operations require a model connection.
 
