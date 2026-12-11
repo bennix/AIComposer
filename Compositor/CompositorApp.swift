@@ -275,7 +275,7 @@ struct CompositorApp: App {
                         Menu("Nano Banana 3") {
                             ForEach(AINanoBananaAction.allCases) { action in
                                 Button(action.title + "…") { session.openNanoBanana(action) }
-                                    .disabled(!session.canOpenNanoBanana)
+                                    .disabled(action == .decompose ? !session.canDecomposeActiveLayer : !session.canOpenNanoBanana)
                             }
                             Divider()
                             Button(L10n.t("Move Object to New Layer")) { Task { await session.moveSelectedObject() } }
@@ -314,6 +314,11 @@ struct CompositorApp: App {
                             Button(kind.displayName + "…") { session.addAdjustment(kind) }
                         }
                     }.disabled(!session.canEditLayers || session.document == nil)
+                    if aiSettings.selectedModel.supportsNanoBananaEditing {
+                        Button(L10n.t("AI Decompose Current Layer…")) { session.openNanoBanana(.decompose) }
+                            .disabled(!session.canDecomposeActiveLayer)
+                        Divider()
+                    }
                     Button(L10n.t("Edit Adjustment…")) {
                         session.adjustmentEditingID = session.activeLayerID
                     }.disabled(!session.canEditLayers || session.activeLayer?.adjustment == nil)

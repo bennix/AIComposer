@@ -392,7 +392,25 @@ final class LayerTableView: NSTableView {
         return self
     }
 
+    override func rightMouseDown(with event: NSEvent) {
+        if let menu = menu(for: event) { NSMenu.popUpContextMenu(menu, with: event, for: self) }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let session else { return nil }
+        let row = row(at: convert(event.locationInWindow, from: nil))
+        let entries = session.layerRows
+        guard entries.indices.contains(row) else { return nil }
+        session.prepareLayerContextMenu(entries[row].layer.id)
+        let indices = IndexSet(entries.indices.filter { session.selectedLayerIDs.contains(entries[$0].layer.id) })
+        selectRowIndexes(indices, byExtendingSelection: false)
+        guard let cell = view(atColumn: 0, row: row, makeIfNecessary: true) as? LayerCell else { return nil }
+        if let menu = cell.menu { cell.menuNeedsUpdate(menu); menu.update() }
+        return cell.menu
+    }
+
     override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.control) { rightMouseDown(with: event); return }
         let point = convert(event.locationInWindow, from: nil)
         let row = row(at: point)
         // Handle clipping before effect selection: effects occupy the lower portion of taller rows.
@@ -606,7 +624,7 @@ private final class LayerCell: NSTableCellView, NSTextFieldDelegate, NSMenuDeleg
         for (title, action) in [("Rename…", #selector(rename)), ("Hide/Show Layer", #selector(toggleVisibility)),
                                 ("Add White Mask", #selector(addWhiteMask)), ("Add Black Mask", #selector(addBlackMask)),
                                 ("Enable/Disable Mask", #selector(toggleMask)), ("Delete Mask", #selector(deleteMask)), ("Release Clipping Mask", #selector(removeLiveMask)),
-                                ("Move Out of Folder", #selector(moveOut)), ("Merge Down", #selector(mergeLayers)),
+                                ("Move Out of Folder", #selector(moveOut)), ("AI Decompose Current Layer…", #selector(decomposeLayer)), ("Merge Down", #selector(mergeLayers)),
                                 ("Delete Layer / Folder", #selector(deleteLayer))] {
             let item = NSMenuItem(title: L10n.t(title), action: action, keyEquivalent: "")
             item.representedObject = title
@@ -807,16 +825,20 @@ private final class LayerCell: NSTableCellView, NSTextFieldDelegate, NSMenuDeleg
     // Right-clicking a selected row keeps the whole multi-selection; another row becomes the target.
     func menuNeedsUpdate(_ menu: NSMenu) {
         guard let session, let layerID else { return }
-        if session.canEditLayers, !session.selectedLayerIDs.contains(layerID) {
-            session.selectLayer(layerID)
-        }
-        menu.items.first { $0.action == #selector(mergeLayers) }?.title = session.mergeTitle
+        session.prepareLayerContextMenu(layerID)
+        menu.items.first { $0.action == #selector(mergeLayers) }?.title = session.selectedLayerIDs.count > 1
+            ? L10n.t("Merge Selected Layers") : session.mergeTitle
+        menu.items.first { $0.action == #selector(decomposeLayer) }?.isHidden = !AISettingsController.shared.selectedModel.supportsNanoBananaEditing
     }
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(decomposeLayer) {
+            return session?.selectedLayerIDs.count == 1 && session?.activeLayerID == layerID && session?.canDecomposeActiveLayer == true
+        }
         guard item.action == #selector(mergeLayers) else { return true }
         guard let session, let layerID, session.selectedLayerIDs.contains(layerID) else { return false }
         return session.canMergeLayers
     }
+    @objc private func decomposeLayer() { session?.openNanoBanana(.decompose) }
     @objc private func mergeLayers() {
         guard let session, let layerID, session.canEditLayers else { return }
         if !session.selectedLayerIDs.contains(layerID) { session.selectLayer(layerID) }

@@ -469,7 +469,7 @@ extension EditorSession {
     }
 
     func openNanoBanana(_ action: AINanoBananaAction) {
-        guard canOpenNanoBanana else { return }
+        guard canOpenNanoBanana, action != .decompose || canDecomposeActiveLayer else { return }
         commitTransform()
         cancelCrop()
         cancelLasso()
@@ -534,7 +534,10 @@ extension EditorSession {
         defer { isProjectBusy = false; isGeneratingAI = false }
         do {
             guard let snapshot = projectSnapshot() else { throw AIImageError.noDocument }
-            let raster = try await ImageExporter.shared.render(snapshot)
+            let decomposition = try action == .decompose ? layerDecompositionSource() : nil
+            let raster: ExportRaster
+            if let decomposition { raster = ExportRaster(image: decomposition.image) }
+            else { raster = try await ImageExporter.shared.render(snapshot) }
             let selectedRegion = action.usesWholeCanvas ? nil : selection
             let work = try AIImagePipeline.workImage(canvas: raster.image, selection: selectedRegion)
             let source = try action == .upscale && work.image.width * work.image.height > 2_100_000
@@ -585,7 +588,7 @@ extension EditorSession {
                 endEdit()
             } else if action == .decompose {
                 let images = try ([response.data] + response.additionalImages).map { try AIImagePipeline.image(from: $0) }
-                try commitNanoBananaLayers(images, canvas: work.canvasSize)
+                try commitNanoBananaLayers(images, canvas: work.canvasSize, source: decomposition)
             } else if action == .extract {
                 _ = try AINanoBananaImages.selectionPath(from: output, canvas: work.canvasSize)
                 insertGenerated(try AIImagePipeline.asset(from: output, name: action.title), origin: .zero, displaySize: work.canvasSize)
@@ -619,13 +622,23 @@ extension EditorSession {
 
 extension EditorSession {
     /// Decode, validate and prepare every asset before changing the native layer stack.
-    func commitNanoBananaLayers(_ images: [CGImage], canvas: CGSize) throws {
+    func commitNanoBananaLayers(_ images: [CGImage], canvas: CGSize, source: AILayerDecompositionSource? = nil) throws {
         guard let document, images.count >= 2, images.count <= 15,
               document.layers.count + images.count + 1 <= 10_000 else {
             throw AIImageError.transport(L10n.t("Layer decomposition must return a background and at least one separate foreground image."))
         }
         var group = ImageLayer(name: L10n.t("Nano Banana Layers"), blankSize: canvas)
         group.isGroup = true
+        if let source {
+            group.name = source.layer.name + " · " + L10n.t("Decompose into Layers")
+            group.parentID = source.layer.parentID
+            group.opacity = source.layer.opacity
+            group.isVisible = source.layer.isVisible
+            group.transform = source.placement
+            if let coverage = source.coverage {
+                group.mask = LayerMask(asset: try AIImagePipeline.asset(from: coverage, name: L10n.t("Layer Mask")))
+            }
+        }
         let layers = try images.enumerated().map { index, image -> ImageLayer in
             let ratio = CGFloat(image.width) / CGFloat(image.height)
             guard abs(ratio / (canvas.width / canvas.height) - 1) < 0.02 else {
@@ -645,11 +658,17 @@ extension EditorSession {
             let name = index == 0 ? L10n.t("Background") : L10n.format("Foreground %d", index)
             var layer = ImageLayer(asset: try AIImagePipeline.asset(from: image, name: name), origin: .zero)
             layer.parentID = group.id
-            layer.transform.size = canvas
+            layer.transform = source?.placement ?? LayerTransform(origin: .zero, size: canvas)
+            layer.blendMode = source?.layer.blendMode ?? .normal
             return layer
         }
         beginEdit(L10n.t("Decompose into Layers"))
-        self.document?.layers.append(contentsOf: [group] + layers)
+        if let source, let index = self.document?.layers.firstIndex(where: { $0.id == source.layer.id }) {
+            self.document?.layers[index].isVisible = false
+            self.document?.layers.insert(contentsOf: [group] + layers, at: index + 1)
+        } else {
+            self.document?.layers.append(contentsOf: [group] + layers)
+        }
         activeLayerID = group.id
         collapsedGroupIDs.remove(group.id)
         endEdit()

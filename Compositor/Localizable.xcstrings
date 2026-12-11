@@ -19418,6 +19418,76 @@
           }
         }
       }
+    },
+    "AI Decompose Current Layer…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 分拆当前图层…"
+          }
+        }
+      }
+    },
+    "Merge Selected Layers": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并所选图层"
+          }
+        }
+      }
+    },
+    "Current layer: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前图层：%@"
+          }
+        }
+      }
+    },
+    "Decomposes only the current layer into a background and separate foreground layers. Keeps its placement, transparency and folder. The original is hidden for comparison; undo restores it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅将当前图层拆成背景与独立前景图层，保留位置、透明区域和所属分组。原图层会隐藏以便对比，撤销可恢复。"
+          }
+        }
+      }
+    },
+    "The source layer changed. Undo those changes to apply this decomposition, or cancel and retry.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源图层已改变。撤销这些修改后可应用本次分拆，或取消后重新分拆。"
+          }
+        }
+      }
+    },
+    "Select a pixel layer to decompose.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择要分拆的像素图层。"
+          }
+        }
+      }
+    },
+    "Decompose Current Layer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分拆当前图层"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

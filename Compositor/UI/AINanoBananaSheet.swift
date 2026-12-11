@@ -28,6 +28,10 @@ struct AINanoBananaSheet: View {
             if !settings.credentials.hasAPIKey {
                 Text("Add your API key in AI Settings before editing.").foregroundStyle(.orange)
             }
+            if action == .decompose {
+                Label(L10n.format("Current layer: %@", session.activeLayer?.name ?? L10n.t("Untitled")), systemImage: "square.3.layers.3d")
+                    .font(.callout.weight(.semibold)).foregroundStyle(Color.accentColor)
+            }
             if usesSelection {
                 VStack(alignment: .leading, spacing: 5) {
                     Label(L10n.t("Using current selection"), systemImage: "checkmark.circle.fill")
@@ -101,7 +105,7 @@ struct AINanoBananaSheet: View {
 
     private var guidance: String {
         if action == .decompose {
-            return L10n.t("Creates a native folder containing an inpainted background and aligned transparent foreground layers. The entire decomposition can be undone in one step.")
+            return L10n.t("Decomposes only the current layer into a background and separate foreground layers. Keeps its placement, transparency and folder. The original is hidden for comparison; undo restores it.")
         }
         if action == .upscale {
             return L10n.t("Resizes the document and existing layers together, then adds the higher-resolution result. Small 8K sources require an additional 4K request. Large outputs take longer and incur model charges.")

@@ -29,7 +29,7 @@ struct LayerTests {
         session.activeLayerID = first.id
         session.addBlankLayer()
         let layers = try #require(session.document?.layers)
-        #expect(layers.map(\.name) == ["Layer 1", "Layer 4", "Layer 2", "Layer 3"])
+        #expect(layers.map(\.name) == [L10n.format("Layer %d", 1), L10n.format("Layer %d", 4), L10n.format("Layer %d", 2), L10n.format("Layer %d", 3)])
         #expect(layers[1].id == session.activeLayerID)
         #expect(layers[1].asset == nil)
         #expect(layers[1].size == CGSize(width: 800, height: 600))
@@ -69,11 +69,11 @@ struct LayerTests {
         let session = sessionWithThreeLayers()
         let active = session.activeLayerID
         session.reorderLayers(from: IndexSet(integer: 0), to: 3)
-        #expect(session.document?.layers.map(\.name) == ["Layer 3", "Layer 1", "Layer 2"])
+        #expect(session.document?.layers.map(\.name) == [L10n.format("Layer %d", 3), L10n.format("Layer %d", 1), L10n.format("Layer %d", 2)])
         #expect(session.activeLayerID == active)
         #expect(!session.canMoveActiveLayer(by: -1))
         session.moveActiveLayer(by: 1)
-        #expect(session.document?.layers.map(\.name) == ["Layer 1", "Layer 3", "Layer 2"])
+        #expect(session.document?.layers.map(\.name) == [L10n.format("Layer %d", 1), L10n.format("Layer %d", 3), L10n.format("Layer %d", 2)])
         session.reorderLayers(from: IndexSet(integer: 99), to: 0)
         #expect(session.document?.layers.count == 3)
     }
@@ -195,7 +195,7 @@ struct LayerTests {
         let session = EditorSession()
         session.createNewProject(width: 640, height: 480)
         #expect(session.document?.layers.count == 1)
-        #expect(session.activeLayer?.name == "Layer 1" && session.activeLayer?.asset == nil)
+        #expect(session.activeLayer?.name == L10n.format("Layer %d", 1) && session.activeLayer?.asset == nil)
         #expect(session.activeLayer?.size == CGSize(width: 640, height: 480))
         #expect(session.canPaint)
     }
@@ -221,14 +221,14 @@ struct LayerTests {
 
         session.deleteLayerOrMask()
         #expect(session.document?.layers.map(\.id) == [keep], "the folder, its child and the other selected layer are gone")
-        #expect(session.history.undoCount == count + 1 && session.history.undoName == "Delete Layers")
+        #expect(session.history.undoCount == count + 1 && session.history.undoName == L10n.t("Delete Layers"))
         #expect(session.activeLayerID == keep && session.selectedLayerIDs == [keep])
         session.undo()
         #expect(session.document == before)
 
         session.selectLayers([keep], primary: keep)
         session.deleteLayerOrMask() // a single selection still deletes just that layer
-        #expect(session.document?.layers.contains { $0.id == keep } == false && session.history.undoName == "Delete Layer")
+        #expect(session.document?.layers.contains { $0.id == keep } == false && session.history.undoName == L10n.t("Delete Layer"))
     }
 
     /// Option-dragging a layer in the Layers panel drops a duplicate where it lands, as one undo step.
@@ -242,7 +242,7 @@ struct LayerTests {
         let after = session.layerRows.map(\.layer)
         #expect(after.count == 4)
         #expect(session.history.undoCount == count + 1)
-        #expect(session.history.undoName == "Duplicate Layer")
+        #expect(session.history.undoName == L10n.t("Duplicate Layer"))
         #expect(after.first?.name == "\(bottom.name) copy", "the copy lands above the top layer: \(after.map(\.name))")
         #expect(after.contains { $0.id == bottom.id }, "the original stays where it was")
         session.undo()

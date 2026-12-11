@@ -12,7 +12,7 @@ nonisolated enum AINanoBananaAction: String, CaseIterable, Identifiable, Sendabl
     var title: String {
         switch self {
         case .extract: L10n.t("Extract Transparent Object")
-        case .decompose: L10n.t("Decompose into Layers")
+        case .decompose: L10n.t("Decompose Current Layer")
         case .upscale: L10n.t("Upscale to 2K / 4K / 8K")
         case .select: L10n.t("Smart Object Selection")
         case .remove: L10n.t("Smart Object Removal")

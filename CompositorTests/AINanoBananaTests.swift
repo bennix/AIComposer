@@ -122,6 +122,81 @@ struct AINanoBananaTests {
         #expect(session.document == beforeFailure)
     }
 
+    @Test @MainActor func currentLayerDecompositionKeepsLocalPixelsPlacementAndParent() async throws {
+        let credentialsURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: credentialsURL) }
+        let settings = AISettingsController(store: try AICredentialsStore(fileURL: credentialsURL, keys: InMemoryAISecretKeyStore()))
+        settings.credentials.apiKey = "test"; settings.selectedModel = .nanoBanana3
+        let session = EditorSession()
+        var folder = ImageLayer(name: "Folder", blankSize: CGSize(width: 128, height: 128))
+        folder.isGroup = true; folder.opacity = 0.7
+        var source = ImageLayer(asset: try AIImagePipeline.asset(from: image(width: 64, height: 64, transparent: true), name: "Subject"), origin: CGPoint(x: -20, y: 13))
+        source.parentID = folder.id; source.opacity = 0.45
+        source.transform.rotation = 23; source.transform.flipX = true
+        let other = ImageLayer(asset: try AIImagePipeline.asset(from: image(width: 128, height: 128), name: "Unrelated"), origin: .zero)
+        session.document = CanvasDocument(width: 128, height: 128, layers: [folder, source, other])
+        session.activeLayerID = source.id
+        let prepared = try session.layerDecompositionSource()
+        #expect(prepared.image.width == 64 && prepared.image.height == 64)
+        #expect(prepared.placement == source.transform)
+        #expect(prepared.coverage != nil)
+        let background = try AIImagePipeline.pngData(from: image(width: 64, height: 64))
+        let cutout = try AIImagePipeline.pngData(from: image(width: 64, height: 64, transparent: true))
+        let parts = [background, cutout].map { ["inlineData": ["mimeType": "image/png", "data": $0.base64EncodedString()]] }
+        let payload = try JSONSerialization.data(withJSONObject: ["candidates": [["content": ["parts": parts]]]])
+        await session.runNanoBanana(action: .decompose, target: "", details: "", settings: settings,
+            client: AIImageClient(session: NanoBananaStub(data: payload)))
+        #expect(session.importError == nil)
+        #expect(session.aiBackgroundJobs.last?.state == .completed)
+        let group = try #require(session.document?.layers.first { $0.isGroup && $0.id != folder.id })
+        #expect(group.parentID == folder.id && group.opacity == source.opacity)
+        #expect(group.mask != nil && group.transform == source.transform)
+        let children = try #require(session.document).layers.filter { $0.parentID == group.id }
+        #expect(children.count == 2 && children.allSatisfy { $0.transform == source.transform })
+        #expect(session.document?.layers.first { $0.id == source.id }?.isVisible == false)
+        #expect(session.document?.layers.last == other)
+        try LayerHierarchy.validate(#require(session.document).layers.map(\.hierarchyRecord))
+        session.undo()
+        #expect(session.document?.layers == [folder, source, other])
+        session.redo()
+        #expect(session.document?.layers.contains { $0.id == group.id } == true)
+    }
+
+    @Test @MainActor func decompositionWaitsIfTheSourceLayerWasEdited() async throws {
+        let session = EditorSession()
+        session.insertGenerated(try AIImagePipeline.asset(from: image(width: 64, height: 64), name: "Source"))
+        let sourceID = try #require(session.activeLayerID)
+        await session.runAIBackground(title: "Decompose", decomposesLayer: true) { worker in
+            do {
+                let source = try worker.layerDecompositionSource()
+                session.document?.layers[0].transform.origin.x += 12
+                try worker.commitNanoBananaLayers([self.image(width: 64, height: 64), self.image(width: 64, height: 64, transparent: true)],
+                                                  canvas: CGSize(width: 64, height: 64), source: source)
+            } catch { worker.importError = error.localizedDescription }
+        }
+        let job = try #require(session.aiBackgroundJobs.last)
+        #expect(job.state == .ready && !session.canApplyAIBackgroundJob(job.id))
+        #expect(session.document?.layers.count == 1)
+        #expect(session.document?.layers.first?.id == sourceID && session.document?.layers.first?.isVisible == true)
+        #expect(job.message != nil)
+        session.cancelAIBackgroundJob(job.id)
+    }
+
+    @Test @MainActor func currentLayerDecompositionBakesLiveClippingIntoItsOwnAlpha() throws {
+        let session = EditorSession()
+        var base = ImageLayer(asset: try AIImagePipeline.asset(from: image(width: 64, height: 64, transparent: true), name: "Base"), origin: .zero)
+        base.opacity = 0.5
+        var source = ImageLayer(asset: try AIImagePipeline.asset(from: image(width: 64, height: 64), name: "Source"), origin: .zero)
+        source.maskSourceID = base.id
+        session.document = CanvasDocument(width: 128, height: 128, layers: [base, source])
+        session.activeLayerID = source.id
+        let prepared = try session.layerDecompositionSource()
+        let coverage = try #require(prepared.coverage)
+        let bytes = try #require(coverage.dataProvider?.data) as Data
+        #expect(bytes.contains(0) && bytes.contains { $0 >= 126 && $0 <= 129 })
+        #expect(prepared.image.width == 64 && prepared.placement == source.transform)
+    }
+
     @Test func upscaleContainsOnlyImageAndUsesDedicatedTask() throws {
         var req = try request(image: image())
         req.upscaleResolution = "4K"

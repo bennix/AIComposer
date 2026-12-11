@@ -13,6 +13,8 @@ macOS image editor with **AI generate / edit**, forked from [robbietilton/Compos
 
 **Download (notarized DMG):** https://github.com/bennix/AIComposer/releases/latest
 
+**本地开发版 2.4.2：** AI 分拆针对当前像素图层，保留位置、透明范围和所属分组；新增“图层 → AI 分拆当前图层…”及右键入口。多选图层后可右键“合并所选图层”，支持一步撤销。当前公开公证下载仍为 2.4.1。
+
 **2.4.1:** 新增“导出 PSD…”与“另存为 PSD…”，保留独立像素图层、分组与对齐蒙版。保留非破坏性修补、后台任务与完整离线资源。详见 [更新说明](docs/release-notes-2.4.1.md) 与 [操作实录](https://bennix.github.io/AIComposer/#demo)。
 
 **New in 2.4.1:** Layered PSD export and Save As PSD copies, preserving pixel layers, groups and aligned masks. Non-destructive editing, background jobs and all offline resources remain included. [Watch the workflow](https://bennix.github.io/AIComposer/#demo).

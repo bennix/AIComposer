@@ -13,7 +13,9 @@ extension EditorSession {
             let ordered = layers.filter { picked.contains($0.id) }
             guard ordered.contains(where: { !$0.isGroup }),
                   let top = ordered.last(where: { selectedLayerIDs.contains($0.id) }) else { return nil }
-            return (ordered.map(\.id), picked, top.name, top.parentID, top.id, L10n.t("Merge Layers"))
+            var parent = top.parentID
+            while let id = parent, picked.contains(id) { parent = layers.first(where: { $0.id == id })?.parentID }
+            return (ordered.map(\.id), picked, top.name, parent, top.id, L10n.t("Merge Layers"))
         }
         if active.isGroup {
             let inside = descendantIDs(of: active.id)
