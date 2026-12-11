@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AIComposer — 真实参考，离线灵感，原生创作</title>
-  <meta name="description" content="AIComposer 2.4.6 for Mac. Smart fill for layer holes, current-layer semantic decomposition with original pixels, resilient mask names, multi-select layer merge, PSD export and a real workflow recording. 43,943 bundled reference images for offline inspiration.">
+  <meta name="description" content="AIComposer 2.4.6 for Mac. Smart fill for layer holes, current-layer semantic decomposition with original pixels, resilient mask names, multi-select layer merge, PSD export and real workflow recordings, including smart hole filling. 43,943 bundled reference images for offline inspiration.">
   <link rel="icon" href="./favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="./icon.png">
   <style>
@@ -196,7 +196,7 @@
             <span data-lang="zh">下载 2.4.6 完整离线版</span>
             <span data-lang="en">Get version 2.4.6</span>
           </a>
-          <a class="btn ghost" href="#demo"><span data-lang="zh">观看操作实录 ↗</span><span data-lang="en">Watch the workflow ↗</span></a>
+          <a class="btn ghost" href="#hole-fill-demo"><span data-lang="zh">观看功能演示 ↗</span><span data-lang="en">Watch the demos ↗</span></a>
           <a class="text-link" href="https://github.com/bennix/AIComposer">GitHub</a>
         </div>
         <p class="meta" data-lang="zh">macOS 26.5 · AIComposer 2.4.6 · Developer ID 签名并经 Apple 公证</p>
@@ -222,6 +222,30 @@
       </aside>
     </div>
 
+
+    <section id="hole-fill-demo" class="demo-section" aria-labelledby="hole-fill-title">
+      <div class="section-heading">
+        <div><div class="kicker">New demo / Smart Hole Fill</div>
+          <h2 id="hole-fill-title"><span data-lang="zh">把透明空洞，补成红色花朵。</span><span data-lang="en">Turn empty spaces into red flowers.</span></h2>
+        </div>
+        <span class="demo-duration">00:58</span>
+      </div>
+      <p class="demo-intro" data-lang="zh">在图层中留下透明空洞，打开“智能补全该层空洞”，填写“红色的花”。Nano Banana 3 在后台补全，结果生成独立修补图层与可编辑蒙版，原图层保留。</p>
+      <p class="demo-intro" data-lang="en">Start with transparent holes in a layer, open Smart Fill Layer Holes, and ask for “red flowers.” Nano Banana 3 fills them in the background, creating a separate repair layer with an editable mask while keeping the original layer.</p>
+      <figure class="demo-player">
+        <video id="hole-fill-video" controls playsinline preload="none" width="1920" height="1136" poster="./media/aicomposer-layer-hole-fill-poster.jpg" aria-label="智能补全该层空洞实录 / Smart Fill Layer Holes recording" aria-describedby="hole-fill-caption">
+          <source src="./media/aicomposer-layer-hole-fill.mp4" type="video/mp4">
+          <a href="./media/aicomposer-layer-hole-fill.mp4">打开智能补全实录 / Open the hole-fill recording</a>
+        </video>
+        <figcaption id="hole-fill-caption">
+          <span data-lang="zh">58 秒完整实录 · 保留真实等待 · 新修补图层 + 蒙版</span>
+          <span data-lang="en">58-second recording · real processing time · new repair layer + mask</span>
+          <a href="./media/aicomposer-layer-hole-fill.mp4"><span data-lang="zh">单独打开视频 ↗</span><span data-lang="en">Open the video ↗</span></a>
+        </figcaption>
+      </figure>
+      <p class="small" data-lang="zh">录屏保留输入、淡蓝色滚动斜纹等待动画与补全结果，全程未剪辑或加速。<a href="#demo">继续观看生图与智能选物实录（03:28）↓</a></p>
+      <p class="small" data-lang="en">The complete recording keeps the prompt, scrolling blue waiting stripes and final result, with no cuts or speed changes. <a href="#demo">Watch generation and object selection next (03:28) ↓</a></p>
+    </section>
 
     <section id="demo" class="demo-section" aria-labelledby="demo-title">
       <div class="section-heading">
