@@ -19638,6 +19638,56 @@
           }
         }
       }
+    },
+    "Smart Fill Layer Holes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能补全该层空洞"
+          }
+        }
+      }
+    },
+    "Fill instructions (optional)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "补全要求（可选）"
+          }
+        }
+      }
+    },
+    "Fills enclosed transparent holes in the current layer only. Exterior transparency is preserved. The result is added as a masked repair layer; the original stays intact. No model request is sent if there are no holes.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅补全当前图层内部封闭的透明空洞，保留外部透明背景。结果放到带蒙版的新修补图层，原图层不变。没有空洞时不会调用模型。"
+          }
+        }
+      }
+    },
+    "No enclosed transparent holes were found in this layer.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该图层没有检测到内部封闭的透明空洞。"
+          }
+        }
+      }
+    },
+    "The source layer changed. Undo those changes to apply this layer repair, or cancel and retry.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源图层已更改。请撤销这些更改后应用补全结果，或取消并重试。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

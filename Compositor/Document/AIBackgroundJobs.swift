@@ -23,6 +23,8 @@ struct AIBackgroundJob: Identifiable {
     var resultActiveID: UUID?
     var selectsMask = false
     var selectionOnly = false
+    var fillsLayerHoles = false
+    var layerScoped: Bool { decomposesLayer || fillsLayerHoles }
     var decomposesLayer = false
     var decompositionDependencies: [ImageLayer] = []
     var resultSource: ImageLayer?
@@ -74,7 +76,7 @@ extension EditorSession {
         commitTransform()
         let captured = AISettingsController(loadFromStore: false)
         captured.credentials = settings.credentials
-        await runAIBackground(title: action.title, selectionOnly: action == .select, decomposesLayer: action == .decompose) { worker in
+        await runAIBackground(title: action.title, selectionOnly: action == .select, decomposesLayer: action == .decompose, fillsLayerHoles: action == .fillHoles) { worker in
             await worker.performNanoBanana(action: action, target: target, details: details, referencePNGs: referencePNGs,
                                           upscaleResolution: upscaleResolution, selectionPoint: selectionPoint,
                                           selectionMode: selectionMode, settings: captured, client: client)
@@ -82,8 +84,9 @@ extension EditorSession {
     }
 
     /// A private editor owns an immutable request snapshot; network callbacks never touch the live target.
-    func runAIBackground(title: String, selectionOnly: Bool = false, decomposesLayer: Bool = false, operation: @escaping @MainActor (EditorSession) async -> Void) async {
+    func runAIBackground(title: String, selectionOnly: Bool = false, decomposesLayer: Bool = false, fillsLayerHoles: Bool = false, operation: @escaping @MainActor (EditorSession) async -> Void) async {
         guard hasAIBackgroundCapacity else { return }
+        let layerScoped = decomposesLayer || fillsLayerHoles
         let worker = EditorSession()
         worker.document = document
         worker.activeLayerID = activeLayerID
@@ -96,12 +99,13 @@ extension EditorSession {
             aiBackgroundJobs.remove(at: old)
         }
         aiBackgroundJobs.append(AIBackgroundJob(id: id, title: title, documentID: document?.id,
-            canvasSize: document?.size, anchorID: decomposesLayer ? activeLayerID : document?.layers.last?.id,
+            canvasSize: document?.size, anchorID: layerScoped ? activeLayerID : document?.layers.last?.id,
             sourceName: activeLayer?.name ?? title, originalActiveID: activeLayerID,
             originalSelectedIDs: selectedLayerIDs, originalMaskTarget: isMaskSelected, originalTool: tool,
             originalSelection: selection, source: activeLayer))
+        aiBackgroundJobs[aiBackgroundJobs.count - 1].fillsLayerHoles = fillsLayerHoles
         aiBackgroundJobs[aiBackgroundJobs.count - 1].decomposesLayer = decomposesLayer
-        aiBackgroundJobs[aiBackgroundJobs.count - 1].decompositionDependencies = decomposesLayer ? layerDecompositionDependencies() : []
+        aiBackgroundJobs[aiBackgroundJobs.count - 1].decompositionDependencies = layerScoped ? layerDecompositionDependencies() : []
         aiSheet = nil
         nanoBananaAction = nil
         let task = Task { @MainActor [self] in
@@ -142,8 +146,8 @@ extension EditorSession {
             }
             let unchanged = dependenciesUnchanged && (source == nil || document?.layers.first(where: { $0.id == source?.id }) == source)
                 && (resultSource == nil || document?.layers.first(where: { $0.id == resultSource?.id }) == resultSource)
-            if decomposesLayer && !unchanged {
-                aiBackgroundJobs[index].message = L10n.t("The source layer changed. Undo those changes to apply this decomposition, or cancel and retry.")
+            if layerScoped && !unchanged {
+                aiBackgroundJobs[index].message = L10n.t(fillsLayerHoles ? "The source layer changed. Undo those changes to apply this layer repair, or cancel and retry." : "The source layer changed. Undo those changes to apply this decomposition, or cancel and retry.")
             }
             if unchanged, (!selectionOnly || selection == aiBackgroundJobs[index].originalSelection), canApplyAIBackgroundJob(id) { applyAIBackgroundJob(id) }
         }
@@ -161,7 +165,7 @@ extension EditorSession {
               document?.id == job.documentID, document?.size == job.canvasSize,
               aiSheet == nil, nanoBananaAction == nil, !history.isEditing,
               lassoDraft == nil, shapeDraft == nil, blendPreview == nil else { return false }
-        if job.decomposesLayer {
+        if job.layerScoped {
             guard let source = job.source, document?.layers.first(where: { $0.id == source.id }) == source,
                   job.decompositionDependencies.allSatisfy({ dependency in document?.layers.first(where: { $0.id == dependency.id }) == dependency }) else { return false }
         }
@@ -177,7 +181,7 @@ extension EditorSession {
         let newIDs = Set(job.layers.map(\.id))
         var layers = job.layers
         // Results are composites of the captured canvas. Do not apply an existing folder's opacity twice.
-        for i in layers.indices where !job.decomposesLayer && layers[i].parentID.map({ !newIDs.contains($0) }) == true {
+        for i in layers.indices where !job.layerScoped && layers[i].parentID.map({ !newIDs.contains($0) }) == true {
             layers[i].parentID = nil
         }
         let existing = document?.layers ?? []
@@ -202,7 +206,7 @@ extension EditorSession {
             viewport.fit(documentSize: generated.size)
         } else {
             var anchor = job.anchorID
-            if !job.decomposesLayer {
+            if !job.layerScoped {
                 while let parent = existing.first(where: { $0.id == anchor })?.parentID { anchor = parent }
             }
             if job.decomposesLayer, let sourceID = job.source?.id,

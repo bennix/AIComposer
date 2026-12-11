@@ -469,7 +469,7 @@ extension EditorSession {
     }
 
     func openNanoBanana(_ action: AINanoBananaAction) {
-        guard canOpenNanoBanana, action != .decompose || canDecomposeActiveLayer else { return }
+        guard canOpenNanoBanana, !action.requiresPixelLayer || canDecomposeActiveLayer else { return }
         commitTransform()
         cancelCrop()
         cancelLasso()
@@ -533,6 +533,11 @@ extension EditorSession {
         isProjectBusy = true
         defer { isProjectBusy = false; isGeneratingAI = false }
         do {
+            if action == .fillHoles {
+                try await performLayerHoleFill(details: details, settings: settings, client: client)
+                nanoBananaAction = nil
+                return
+            }
             guard let snapshot = projectSnapshot() else { throw AIImageError.noDocument }
             let decomposition = try action == .decompose ? layerDecompositionSource() : nil
             let raster: ExportRaster
@@ -681,6 +686,55 @@ extension EditorSession {
         }
         activeLayerID = group.id
         collapsedGroupIDs.remove(group.id)
+        endEdit()
+    }
+}
+
+
+extension EditorSession {
+    /// Capture local pixels, infer only missing regions, then insert a positioned masked repair.
+    private func performLayerHoleFill(details: String, settings: AISettingsController, client: AIImageClient) async throws {
+        let source = try layerDecompositionSource()
+        let raster = ExportRaster(image: source.image)
+        let task = Task.detached { try AILayerHoleFill.coverage(from: raster.image) }
+        let coverage = try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: { task.cancel() }
+        let send = try AINanoBananaImages.uploadImage(source.image)
+        let mask = try AINanoBananaImages.binaryMask(coverage, size: CGSize(width: send.width, height: send.height))
+        let response = try await client.generate(AIImageRequest(
+            credentials: settings.credentials.trimmed, model: settings.selectedModel,
+            prompt: AINanoBananaAction.fillHoles.prompt(target: "", details: details, hasSelection: true),
+            size: AIImageSize.matching(width: send.width, height: send.height),
+            imagePNG: AIImagePipeline.pngData(from: send), coveragePNG: AIImagePipeline.pngData(from: mask)))
+        try Task.checkCancellation()
+        let output = try AIImagePipeline.image(from: response.data)
+        guard abs((CGFloat(output.width) / CGFloat(output.height)) / (CGFloat(source.image.width) / CGFloat(source.image.height)) - 1) < 0.02 else {
+            throw AIImageError.transport(L10n.t("The returned image changed the original canvas proportions."))
+        }
+        let fitted = try AIImagePipeline.fit(output, to: CGSize(width: source.image.width, height: source.image.height))
+        try commitLayerHoleFill(fitted, coverage: coverage, source: source)
+    }
+
+    func commitLayerHoleFill(_ image: CGImage, coverage: CGImage, source: AILayerDecompositionSource) throws {
+        guard let document, let index = document.layers.firstIndex(where: { $0.id == source.layer.id }),
+              document.layers[index] == source.layer else { throw AIImageError.noDocument }
+        let imagePixels = document.layers.reduce(0) { $0 + ($1.asset.map { $0.image.width * $0.image.height } ?? 0) }
+        let maskPixels = document.layers.reduce(0) { $0 + ($1.mask.map { $0.asset.image.width * $0.asset.image.height } ?? 0) }
+        guard document.layers.count < 10_000, imagePixels + image.width * image.height <= 100_000_000,
+              maskPixels + coverage.width * coverage.height <= 100_000_000 else { throw ProjectError.tooLarge }
+        let name = source.layer.name + " · " + AINanoBananaAction.fillHoles.title
+        var layer = ImageLayer(asset: try AIImagePipeline.asset(from: image, name: name), origin: .zero)
+        layer.transform = source.placement
+        layer.parentID = source.layer.parentID
+        layer.opacity = source.layer.opacity
+        layer.blendMode = source.layer.blendMode
+        layer.isVisible = source.layer.isVisible
+        layer.mask = LayerMask(asset: try LayerMask.asset(from: coverage))
+        beginEdit(AINanoBananaAction.fillHoles.title)
+        self.document?.layers.insert(layer, at: index + 1)
+        activeLayerID = layer.id
+        isMaskSelected = true
         endEdit()
     }
 }

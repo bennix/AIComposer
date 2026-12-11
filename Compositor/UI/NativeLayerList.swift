@@ -624,7 +624,7 @@ private final class LayerCell: NSTableCellView, NSTextFieldDelegate, NSMenuDeleg
         for (title, action) in [("Rename…", #selector(rename)), ("Hide/Show Layer", #selector(toggleVisibility)),
                                 ("Add White Mask", #selector(addWhiteMask)), ("Add Black Mask", #selector(addBlackMask)),
                                 ("Enable/Disable Mask", #selector(toggleMask)), ("Delete Mask", #selector(deleteMask)), ("Release Clipping Mask", #selector(removeLiveMask)),
-                                ("Move Out of Folder", #selector(moveOut)), ("AI Semantic Decompose Current Layer…", #selector(decomposeLayer)), ("Merge Down", #selector(mergeLayers)),
+                                ("Move Out of Folder", #selector(moveOut)), ("AI Semantic Decompose Current Layer…", #selector(decomposeLayer)), ("Smart Fill Layer Holes", #selector(fillLayerHoles)), ("Merge Down", #selector(mergeLayers)),
                                 ("Delete Layer / Folder", #selector(deleteLayer))] {
             let item = NSMenuItem(title: L10n.t(title), action: action, keyEquivalent: "")
             item.representedObject = title
@@ -828,16 +828,19 @@ private final class LayerCell: NSTableCellView, NSTextFieldDelegate, NSMenuDeleg
         session.prepareLayerContextMenu(layerID)
         menu.items.first { $0.action == #selector(mergeLayers) }?.title = session.selectedLayerIDs.count > 1
             ? L10n.t("Merge Selected Layers") : session.mergeTitle
-        menu.items.first { $0.action == #selector(decomposeLayer) }?.isHidden = !AISettingsController.shared.selectedModel.supportsNanoBananaEditing
+        for item in menu.items where item.action == #selector(decomposeLayer) || item.action == #selector(fillLayerHoles) {
+            item.isHidden = !AISettingsController.shared.selectedModel.supportsNanoBananaEditing
+        }
     }
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if item.action == #selector(decomposeLayer) {
+        if item.action == #selector(decomposeLayer) || item.action == #selector(fillLayerHoles) {
             return session?.selectedLayerIDs.count == 1 && session?.activeLayerID == layerID && session?.canDecomposeActiveLayer == true
         }
         guard item.action == #selector(mergeLayers) else { return true }
         guard let session, let layerID, session.selectedLayerIDs.contains(layerID) else { return false }
         return session.canMergeLayers
     }
+    @objc private func fillLayerHoles() { session?.openNanoBanana(.fillHoles) }
     @objc private func decomposeLayer() { session?.openNanoBanana(.decompose) }
     @objc private func mergeLayers() {
         guard let session, let layerID, session.canEditLayers else { return }

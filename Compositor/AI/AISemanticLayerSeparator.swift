@@ -123,3 +123,39 @@ nonisolated enum AISemanticLayerSeparator {
         return result
     }
 }
+
+/// Fill enclosed zero-alpha regions only; edge-connected transparency is the object's exterior.
+nonisolated enum AILayerHoleFill {
+    static func coverage(from image: CGImage) throws -> CGImage {
+        let width = image.width, height = image.height
+        guard width > 0, height > 0, width * height <= 100_000_000 else { throw ProjectError.tooLarge }
+        let pixels = try AINanoBananaImages.pixels(image)
+        var outside = [UInt8](repeating: 0, count: width * height)
+        var queue: [Int32] = []
+        func visit(_ index: Int) {
+            if outside[index] == 0 && pixels[index * 4 + 3] == 0 {
+                outside[index] = 1; queue.append(Int32(index))
+            }
+        }
+        for x in 0..<width { visit(x); visit((height - 1) * width + x) }
+        for y in 0..<height { visit(y * width); visit(y * width + width - 1) }
+        var head = 0
+        while head < queue.count {
+            if head % 65536 == 0 { try Task.checkCancellation() }
+            let index = Int(queue[head]); head += 1
+            let x = index % width, y = index / width
+            if x > 0 { visit(index - 1) }
+            if x + 1 < width { visit(index + 1) }
+            if y > 0 { visit(index - width) }
+            if y + 1 < height { visit(index + width) }
+        }
+        var gray = [UInt8](repeating: 0, count: width * height), count = 0
+        for index in gray.indices where pixels[index * 4 + 3] == 0 && outside[index] == 0 {
+            gray[index] = 255; count += 1
+        }
+        guard count > 0 else {
+            throw AIImageError.transport(L10n.t("No enclosed transparent holes were found in this layer."))
+        }
+        return try PSDChannelCoder.maskImage(width: width, height: height, gray: gray)
+    }
+}

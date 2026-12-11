@@ -6,12 +6,13 @@ import Foundation
 import CoreGraphics
 
 nonisolated enum AINanoBananaAction: String, CaseIterable, Identifiable, Sendable {
-    case select, remove, replace, recolor, material, relight, extract, decompose, upscale
+    case select, remove, replace, recolor, material, relight, extract, decompose, fillHoles, upscale
 
     var id: String { rawValue }
     var title: String {
         switch self {
         case .extract: L10n.t("Extract Transparent Object")
+        case .fillHoles: L10n.t("Smart Fill Layer Holes")
         case .decompose: L10n.t("Semantically Decompose Current Layer")
         case .upscale: L10n.t("Upscale to 2K / 4K / 8K")
         case .select: L10n.t("Smart Object Selection")
@@ -25,6 +26,7 @@ nonisolated enum AINanoBananaAction: String, CaseIterable, Identifiable, Sendabl
     var symbol: String {
         switch self {
         case .extract: "scissors"
+        case .fillHoles: "bandage"
         case .decompose: "square.3.layers.3d"
         case .upscale: "arrow.up.left.and.arrow.down.right"
         case .select: "viewfinder"
@@ -37,12 +39,13 @@ nonisolated enum AINanoBananaAction: String, CaseIterable, Identifiable, Sendabl
     }
     var needsDetails: Bool { [.replace, .recolor, .material, .relight].contains(self) }
     var needsTarget: Bool { self == .select || self == .extract }
-    var usesWholeCanvas: Bool { [.select, .extract, .decompose, .upscale, .relight].contains(self) }
+    var requiresPixelLayer: Bool { self == .decompose || self == .fillHoles }
+    var usesWholeCanvas: Bool { [.select, .extract, .decompose, .fillHoles, .upscale, .relight].contains(self) }
     var editKind: AISheetKind {
         switch self {
         case .select, .extract, .decompose, .upscale: .variation
         case .remove: .removeObject
-        case .replace: .fill
+        case .replace, .fillHoles: .fill
         case .recolor: .recolor
         case .material: .material
         case .relight: .relight
@@ -58,6 +61,8 @@ nonisolated enum AINanoBananaAction: String, CaseIterable, Identifiable, Sendabl
         switch self {
         case .upscale:
             return ""
+        case .fillHoles:
+            return "Fill only the enclosed transparent holes indicated by the white regions of the supplied mask. Infer the missing content from this layer alone, continuing its shapes, materials, textures and lighting seamlessly. Do not change any existing visible pixels, add objects, fill the exterior transparent background or alter framing. Return the edited image at the original full dimensions. Optional instructions: \(details)"
         case .decompose:
             return "Perform SEMANTIC segmentation of the supplied current-layer image. Identify distinct meaningful objects, regions, text and requested components, such as people, individual cars, trees, buildings, sky, road and lettering. Use the user's requested granularity for parts such as car body, wheels, windows and lights. Do not invent absent objects or split merely into background and foreground. Return 1 to 15 SEPARATE BLACK-AND-WHITE SEMANTIC MASK PNG images, in back-to-front object order. For each mask, paint the selected object's original visible silhouette SOLID WHITE (#FFFFFF) and EVERY OTHER PIXEL SOLID BLACK (#000000). Output opaque RGB masks; no alpha transparency is needed. Keep the original full canvas, aspect ratio, exact position, scale and fine contour. No colors, textures, shading, labels, checkerboards, contact sheets, photographs or rendered object pictures in mask outputs. Do not center, crop, redraw or inpaint. The app will use the white regions to extract the ORIGINAL source pixels into transparent native layers. Return exactly one JSON text manifest {\"layers\":[{\"name\":\"天空\"},{\"name\":\"路面\"},{\"name\":\"左侧汽车\"}]} with a specific semantic name for EACH returned mask, matching its order and count exactly; adapt names to the actual image, never use generic Background, Foreground, Layer 1 or Object 1. User's optional split instructions: \(details)"
         case .select, .extract:

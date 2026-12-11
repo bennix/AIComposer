@@ -28,7 +28,7 @@ struct AINanoBananaSheet: View {
             if !settings.credentials.hasAPIKey {
                 Text("Add your API key in AI Settings before editing.").foregroundStyle(.orange)
             }
-            if action == .decompose {
+            if action.requiresPixelLayer {
                 Label(L10n.format("Current layer: %@", session.activeLayer?.name ?? L10n.t("Untitled")), systemImage: "square.3.layers.3d")
                     .font(.callout.weight(.semibold)).foregroundStyle(Color.accentColor)
             }
@@ -45,7 +45,7 @@ struct AINanoBananaSheet: View {
                 .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                 .accessibilityIdentifier("nanoBananaSelectionScope")
             }
-            if action != .decompose && action != .upscale {
+            if !action.requiresPixelLayer && action != .upscale {
                 TextField(L10n.t(action == .relight ? "Lighting target (optional)"
                     : usesSelection ? "Target description (optional; current selection is used)"
                     : "Target object and position"), text: $target)
@@ -57,8 +57,8 @@ struct AINanoBananaSheet: View {
                     ForEach(["2K", "4K", "8K"], id: \.self) { Text($0).tag($0) }
                 }
             }
-            if action.needsDetails || action == .decompose {
-                Text(L10n.t(action == .decompose ? "Semantic split instructions (optional)" : action == .relight ? "Lighting and environment" : "Requested change")).font(.headline)
+            if action.needsDetails || action.requiresPixelLayer {
+                Text(L10n.t(action == .fillHoles ? "Fill instructions (optional)" : action == .decompose ? "Semantic split instructions (optional)" : action == .relight ? "Lighting and environment" : "Requested change")).font(.headline)
                 TextEditor(text: $details)
                     .frame(height: 90)
                     .padding(6)
@@ -104,6 +104,9 @@ struct AINanoBananaSheet: View {
     }
 
     private var guidance: String {
+        if action == .fillHoles {
+            return L10n.t("Fills enclosed transparent holes in the current layer only. Exterior transparency is preserved. The result is added as a masked repair layer; the original stays intact. No model request is sent if there are no holes.")
+        }
         if action == .decompose {
             return L10n.t("Identifies meaningful objects, regions, text or requested parts in the current layer. Each named layer keeps the original pixels and position; unassigned pixels are preserved separately. Optional example: separate car body, wheels, windows and lights. The original is kept for comparison; undo restores it.")
         }

@@ -212,6 +212,75 @@ struct AINanoBananaTests {
         #expect(throws: (any Error).self) { try AISemanticLayers.validatedNames(["图层 1"], count: 1) }
     }
 
+    private func holedImage(openToEdge: Bool = false) throws -> CGImage {
+        let context = try BrushRaster.context(width: 64, height: 64, mask: false)
+        context.setFillColor(gray: 0.3, alpha: 1)
+        context.fill(CGRect(x: 8, y: 8, width: 48, height: 48))
+        context.clear(CGRect(x: 24, y: 24, width: 16, height: 16))
+        if openToEdge { context.clear(CGRect(x: 0, y: 28, width: 32, height: 8)) }
+        return try #require(context.makeImage())
+    }
+
+    @Test func holeCoverageExcludesExteriorAndExistingPixels() throws {
+        let original = try holedImage()
+        let coverage = try AINanoBananaImages.pixels(AILayerHoleFill.coverage(from: original))
+        let pixels = try AINanoBananaImages.pixels(original)
+        #expect(coverage[(32 * 64 + 32) * 4] == 255)
+        #expect(coverage[0] == 0)
+        for i in 0..<(64 * 64) where pixels[i * 4 + 3] > 0 { #expect(coverage[i * 4] == 0) }
+        #expect(throws: (any Error).self) { try AILayerHoleFill.coverage(from: holedImage(openToEdge: true)) }
+        #expect(throws: (any Error).self) { try AILayerHoleFill.coverage(from: image()) }
+    }
+
+    @Test @MainActor func layerHoleFillKeepsSourceAndPlacementAndUndoesAtomically() async throws {
+        let settings = AISettingsController(loadFromStore: false)
+        settings.credentials.apiKey = "test"; settings.selectedModel = .nanoBanana3
+        let session = EditorSession()
+        var folder = ImageLayer(name: "Folder", blankSize: CGSize(width: 128, height: 128)); folder.isGroup = true
+        var source = ImageLayer(asset: try AIImagePipeline.asset(from: holedImage(), name: "Road"), origin: CGPoint(x: -10, y: 14))
+        source.parentID = folder.id; source.opacity = 0.7
+        source.transform.rotation = 0.2
+        session.document = CanvasDocument(width: 128, height: 128, layers: [folder, source])
+        session.selectLayer(source.id)
+        let output = try AIImagePipeline.pngData(from: image(width: 64, height: 64))
+        let payload = try JSONSerialization.data(withJSONObject: ["candidates": [["content": ["parts": [["inlineData": ["mimeType": "image/png", "data": output.base64EncodedString()]]]]]]])
+        await session.runNanoBanana(action: .fillHoles, target: "", details: "", settings: settings, client: AIImageClient(session: NanoBananaStub(data: payload)))
+        #expect(session.aiBackgroundJobs.last?.state == .completed)
+        let layers = try #require(session.document).layers
+        #expect(layers.count == 3 && layers[1] == source)
+        #expect(layers[2].parentID == folder.id && layers[2].transform == source.transform)
+        #expect(layers[2].opacity == source.opacity && layers[2].mask != nil)
+        session.undo()
+        #expect(session.document?.layers == [folder, source])
+        session.redo()
+        #expect(session.document?.layers.count == 3)
+    }
+
+    @Test @MainActor func holeFillWaitsWhenSourceChangesAndNoHolesStopBeforeNetwork() async throws {
+        let session = EditorSession()
+        session.insertGenerated(try AIImagePipeline.asset(from: holedImage(), name: "Source"))
+        await session.runAIBackground(title: "Fill", fillsLayerHoles: true) { worker in
+            do {
+                let source = try worker.layerDecompositionSource()
+                let mask = try AILayerHoleFill.coverage(from: source.image)
+                session.document?.layers[0].transform.origin.x += 5
+                try worker.commitLayerHoleFill(self.image(width: 64, height: 64), coverage: mask, source: source)
+            } catch { worker.importError = error.localizedDescription }
+        }
+        let job = try #require(session.aiBackgroundJobs.last)
+        #expect(job.state == .ready && !session.canApplyAIBackgroundJob(job.id))
+        #expect(session.document?.layers.count == 1 && session.document?.layers[0].isVisible == true)
+        session.cancelAIBackgroundJob(job.id)
+        let settings = AISettingsController(loadFromStore: false)
+        settings.credentials.apiKey = "test"; settings.selectedModel = .nanoBanana3
+        let opaque = EditorSession()
+        opaque.insertGenerated(try AIImagePipeline.asset(from: image(width: 64, height: 64), name: "Opaque"))
+        await opaque.runNanoBanana(action: .fillHoles, target: "", details: "", settings: settings, client: AIImageClient(session: NanoBananaStub(data: Data())))
+        #expect(opaque.aiBackgroundJobs.last?.state == .failed)
+        #expect(opaque.aiBackgroundJobs.last?.message == L10n.t("No enclosed transparent holes were found in this layer."))
+        #expect(opaque.document?.layers.count == 1)
+    }
+
     @Test func semanticNamesAcceptAlternativeJSONAndSeparateBlocks() {
         #expect(AISemanticLayers.names(from: #"{"layers":["汽车","路面"]}"#) == ["汽车", "路面"])
         #expect(AISemanticLayers.names(from: #"{"objects":[{"label":"汽车"},{"label":"路面"}]}"#) == ["汽车", "路面"])

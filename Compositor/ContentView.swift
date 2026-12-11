@@ -302,7 +302,7 @@ struct ContentView: View {
                     .help("Nano Banana 3 · " + action.title)
                     .accessibilityLabel(action.title)
                     .accessibilityIdentifier("nanoBananaTool-" + action.rawValue)
-                    .disabled(action == .decompose ? !session.canDecomposeActiveLayer : !session.canOpenNanoBanana)
+                    .disabled(action.requiresPixelLayer ? !session.canDecomposeActiveLayer : !session.canOpenNanoBanana)
                 }
             }
             ColorPaletteControls(session: session).padding(.top, 8)

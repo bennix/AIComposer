@@ -275,7 +275,7 @@ struct CompositorApp: App {
                         Menu("Nano Banana 3") {
                             ForEach(AINanoBananaAction.allCases) { action in
                                 Button(action.title + "…") { session.openNanoBanana(action) }
-                                    .disabled(action == .decompose ? !session.canDecomposeActiveLayer : !session.canOpenNanoBanana)
+                                    .disabled(action.requiresPixelLayer ? !session.canDecomposeActiveLayer : !session.canOpenNanoBanana)
                             }
                             Divider()
                             Button(L10n.t("Move Object to New Layer")) { Task { await session.moveSelectedObject() } }
