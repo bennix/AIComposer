@@ -125,3 +125,9 @@ The complete notarized DMG is distributed as four verified parts. Use the downlo
 
 选择 `google/gemini-nano-banana-3` 后，AI 菜单与工具箱显示智能选物、消除、替换、改色、换纹理、环境光照、透明抠图、独立图层拆分与 2K／4K／8K 放大。图层拆分直接创建原生文件夹和背景／透明前景图层，支持一步撤销。引导式创作加入有来源的长卷、人像、微缩与四格叙事起点。参见[操作与官方参考](docs/nano-banana-3.md)。
 
+
+### PSD export / Photoshop handoff
+
+Use **File → Export PSD…** or **File → Save As PSD…** to save a Photoshop copy. RGB8 PSD files include a merged preview and preserve pixel layers, Unicode names, groups, off-canvas positions, visibility, opacity, blend modes, and aligned pixel masks. Text, vector shapes, effects, and transformed masks are rasterized into their individual pixel layers.
+
+For dependent clipping, adjustment layers, or masked groups, export includes a visible compatibility composite plus hidden source pixel layers. The save panel explains this conversion. Keep a `.comp` project for full native editability. Saving a PSD copy does not change the current project path or mark unsaved native changes as saved.

@@ -122,6 +122,89 @@ actor ImageExporter {
         }
     }
 
+    /// Complex dependent stacks use a visible compatibility composite and hidden source pixels.
+    nonisolated static func needsPSDComposite(_ snapshot: ProjectSnapshot) -> Bool {
+        snapshot.manifest.layers.contains {
+            $0.adjustment != nil || $0.maskSourceID != nil || ($0.isGroup == true && $0.maskFile != nil)
+        }
+    }
+
+    func psdData(_ snapshot: ProjectSnapshot) throws -> Data {
+        let composite = try render(snapshot).image
+        let fallback = Self.needsPSDComposite(snapshot)
+        var layers: [PSDRecord] = []
+        let keys: [LayerBlendMode: String] = [.normal: "norm", .multiply: "mul ", .screen: "scrn",
+            .overlay: "over", .softLight: "sLit", .darken: "dark", .lighten: "lite", .difference: "diff",
+            .colorDodge: "div ", .colorBurn: "idiv", .hue: "hue ", .saturation: "sat ",
+            .color: "colr", .luminosity: "lum "]
+        var usedPixels = 0
+        for original in snapshot.manifest.layers {
+            try Task.checkCancellation()
+            var record = PSDRecord(id: original.id, parentID: fallback ? nil : original.parentID, name: original.name)
+            record.isVisible = !fallback && original.isVisible
+            record.opacity = original.opacity ?? 1
+            record.blendKey = keys[original.blendMode ?? .normal] ?? "norm"
+            if original.isGroup == true {
+                if fallback { continue }
+                record.isGroup = true
+                record.blendKey = "pass"
+                layers.append(record)
+                continue
+            }
+            guard let asset = snapshot.images[original.id] else { continue }
+            var transform = original.transform
+            if let effects = LayerEffectsRenderer.cached(asset.image, mask: nil, effects: original.effects) {
+                transform = LayerEffectsRenderer.placed(transform, image: effects.image, inset: effects.inset)
+            }
+            let corners = [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 1), CGPoint(x: 0, y: 1)].map { transform.point($0) }
+            let left = floor(corners.map(\.x).min()!), top = floor(corners.map(\.y).min()!)
+            let width = Int(ceil(corners.map(\.x).max()!) - left)
+            let height = Int(ceil(corners.map(\.y).max()!) - top)
+            guard width > 0, height > 0, width <= 30_000, height <= 30_000,
+                  width * height <= 100_000_000 - usedPixels else { throw ExportError.tooLarge }
+            usedPixels += width * height
+            var shifted = original.transform
+            shifted.origin.x -= left; shifted.origin.y -= top
+            var layer = ProjectLayerRecord(id: original.id, name: original.name, isVisible: true,
+                transform: shifted, imageFile: original.imageFile, opacity: 1, blendMode: .normal,
+                maskFile: original.maskFile, maskEnabled: original.maskEnabled,
+                maskPlacement: original.maskPlacement, maskLinked: original.maskLinked,
+                shape: original.shape, effects: original.effects, text: original.text)
+            if var placement = layer.maskPlacement {
+                placement.origin.x -= left; placement.origin.y -= top; layer.maskPlacement = placement
+            }
+            // Aligned pixel masks stay independently editable; other placements are baked into alpha.
+            let separateMask = original.effects == nil && original.transform.rotation == 0
+                && !original.transform.flipX && !original.transform.flipY
+                && original.maskPlacement == nil && original.transform.origin.x == left && original.transform.origin.y == top
+                && snapshot.masks[original.id]?.image.width == width && snapshot.masks[original.id]?.image.height == height
+            if separateMask {
+                record.mask = snapshot.masks[original.id]?.image
+                record.maskEnabled = original.maskEnabled ?? true
+                record.maskLinked = original.maskLinked ?? true
+                layer.maskFile = nil; layer.maskEnabled = nil
+            }
+            var manifest = snapshot.manifest
+            manifest = ProjectManifest(documentID: manifest.documentID, width: width, height: height,
+                activeLayerID: layer.id, layers: [layer])
+            record.image = try render(ProjectSnapshot(manifest: manifest, images: snapshot.images, masks: snapshot.masks)).image
+            record.bounds = CGRect(x: left, y: top, width: CGFloat(width), height: CGFloat(height))
+            layers.append(record)
+        }
+        if fallback || layers.isEmpty {
+            var preview = PSDRecord(id: UUID(), name: "Composite")
+            preview.image = composite
+            preview.bounds = CGRect(x: 0, y: 0, width: composite.width, height: composite.height)
+            layers.append(preview)
+        }
+        return try PSDWriter.data(PSDDocument(width: snapshot.manifest.width, height: snapshot.manifest.height,
+            resolution: snapshot.manifest.resolution ?? 72, layers: layers), composite: composite)
+    }
+
+    func exportPSD(_ snapshot: ProjectSnapshot, to url: URL) throws {
+        try write(psdData(snapshot), to: url)
+    }
+
     func exportPNG(_ snapshot: ProjectSnapshot, to url: URL) throws {
         let data = try pngData(snapshot)
         try write(data, to: url)

@@ -72,6 +72,10 @@ struct CompositorApp: App {
                         .configuredKeyboardShortcut("s", modifiers: [.command, .shift])
                         .disabled(session.document == nil || !applicationDelegate.projects.canStart)
                     Divider()
+                    Button(L10n.t("Save As PSD…")) { Task { await applicationDelegate.projects.exportPSD(asNew: true) } }
+                        .disabled(session.document == nil || !applicationDelegate.projects.canStart)
+                    Button(L10n.t("Export PSD…")) { Task { await applicationDelegate.projects.exportPSD() } }
+                        .disabled(session.document == nil || !applicationDelegate.projects.canStart)
                     Button(L10n.t("Export PNG…")) { Task { await applicationDelegate.projects.exportPNG() } }
                         .configuredKeyboardShortcut("e", modifiers: [.command, .shift])
                         .disabled(session.document == nil || !applicationDelegate.projects.canStart)

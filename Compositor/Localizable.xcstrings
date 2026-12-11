@@ -19348,6 +19348,76 @@
           }
         }
       }
+    },
+    "Export PSD…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出 PSD…"
+          }
+        }
+      }
+    },
+    "Save As PSD…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另存为 PSD…"
+          }
+        }
+      }
+    },
+    "Save a PSD Copy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另存为 PSD 副本"
+          }
+        }
+      }
+    },
+    "Export PSD": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出 PSD"
+          }
+        }
+      }
+    },
+    "Couldn’t export PSD": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导出 PSD"
+          }
+        }
+      }
+    },
+    "Complex adjustments and clipping are saved as a visible composite with hidden source pixel layers. Save a .comp project to keep all editing capabilities.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复杂调整和剪贴将保存为可见合成图，并附带隐藏的源像素图层。请保存 .comp 工程以保留全部编辑能力。"
+          }
+        }
+      }
+    },
+    "Preserves pixel layers, groups, opacity and blend modes. Text, shapes, effects and transformed masks are rasterized. Your original project remains open.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留像素图层、分组、透明度和混合模式。文字、形状、效果及变换后的蒙版将栅格化。原工程保持打开。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

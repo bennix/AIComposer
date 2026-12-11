@@ -47,6 +47,36 @@ struct PSDRoundTripTests {
         return data
     }
 
+    @Test func exportsLayeredPSDWithOffCanvasPixelsAndUnicode() async throws {
+        let id = UUID()
+        let image = try colorImage(width: 2, height: 3, red: 1, green: 0.5, blue: 0, alpha: 0.5)
+        var layer = ProjectLayerRecord(id: id, name: "汽车 🚙", isVisible: false,
+            transform: LayerTransform(origin: CGPoint(x: -1, y: 1), size: CGSize(width: 2, height: 3)),
+            imageFile: "\(id.uuidString).png")
+        layer.opacity = 0.5; layer.blendMode = .multiply
+        let snapshot = ProjectSnapshot(manifest: ProjectManifest(documentID: UUID(), width: 4, height: 4,
+            activeLayerID: id, layers: [layer]), images: [id: ImportedImage(image: image, thumbnail: image, name: layer.name)])
+        let data = try await ImageExporter.shared.psdData(snapshot)
+        let result = try PSDReader.read(data)
+        #expect(result.layers.count == 1)
+        let saved = try #require(result.layers.first)
+        #expect(saved.name == layer.name)
+        #expect(saved.bounds == CGRect(x: -1, y: 1, width: 2, height: 3))
+        #expect(saved.isVisible == false)
+        #expect(saved.blendKey == "mul ")
+        #expect(abs(saved.opacity - 0.5) < 0.01)
+        let pixels = try #require(saved.image)
+        let context = try BrushRaster.context(width: 2, height: 3, mask: false)
+        BrushRaster.draw(pixels, in: CGRect(x: 0, y: 0, width: 2, height: 3), mask: false, context: context)
+        let bytes = try #require(context.data?.assumingMemoryBound(to: UInt8.self))
+        let sourceContext = try BrushRaster.context(width: 2, height: 3, mask: false)
+        BrushRaster.draw(image, in: CGRect(x: 0, y: 0, width: 2, height: 3), mask: false, context: sourceContext)
+        let sourceBytes = try #require(sourceContext.data?.assumingMemoryBound(to: UInt8.self))
+        for channel in 0..<4 { #expect(abs(Int(bytes[channel]) - Int(sourceBytes[channel])) <= 2) }
+        // An independent reader can validate the shipping encoder without relying on fixtures.
+        try data.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("aicomposer-export-validation.psd"))
+    }
+
     @Test func roundTripLayersOrderVisibilityOpacityAndBlend() throws {
         let red = try colorImage(width: 2, height: 2, red: 1, green: 0, blue: 0)
         let blue = try colorImage(width: 2, height: 2, red: 0, green: 0, blue: 1)
@@ -95,7 +125,8 @@ struct PSDRoundTripTests {
         child.bounds = CGRect(x: 0, y: 0, width: 2, height: 2)
         child.image = clipped
         child.clipping = true
-        let data = try PSDFixture.data(PSDDocument(width: 4, height: 4, resolution: 72, layers: [group, base, child]), composite: composite)
+        let data = try PSDWriter.data(PSDDocument(width: 4, height: 4, resolution: 72, layers: [group, base, child]), composite: composite)
+        try data.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("aicomposer-export-group-validation.psd"))
         let imported = try PSDDocumentBuilder.makeImport(try PSDReader.read(data))
         #expect(imported.conversions.isEmpty)
         #expect(imported.layers.contains { $0.isGroup && $0.name == "Stack" })

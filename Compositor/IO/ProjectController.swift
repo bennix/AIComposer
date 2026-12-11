@@ -28,6 +28,29 @@ final class ProjectController {
         return await saveCurrent(asNew: asNew)
     }
 
+    func exportPSD(asNew: Bool = false) async {
+        guard session.document != nil, begin() else { return }
+        defer { session.isProjectBusy = false }
+        guard let snapshot = session.projectSnapshot() else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.photoshopImage]
+        panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
+        panel.title = L10n.t(asNew ? "Save a PSD Copy" : "Export PSD")
+        panel.message = L10n.t(ImageExporter.needsPSDComposite(snapshot)
+            ? "Complex adjustments and clipping are saved as a visible composite with hidden source pixel layers. Save a .comp project to keep all editing capabilities."
+            : "Preserves pixel layers, groups, opacity and blend modes. Text, shapes, effects and transformed masks are rasterized. Your original project remains open.")
+        panel.nameFieldStringValue = (session.projectURL?.deletingPathExtension().lastPathComponent ?? "Untitled") + ".psd"
+        let response: NSApplication.ModalResponse
+        if let window { response = await panel.beginSheetModal(for: window) }
+        else { response = await panel.begin() }
+        guard response == .OK, let url = panel.url else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do { try await ImageExporter.shared.exportPSD(snapshot, to: url) }
+        catch { await showError(L10n.t("Couldn’t export PSD"), error: error) }
+    }
+
     func exportPNG() async {
         guard session.document != nil, begin() else { return }
         defer { session.isProjectBusy = false }
