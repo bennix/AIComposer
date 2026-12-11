@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AIComposer — 真实参考，离线灵感，原生创作</title>
-  <meta name="description" content="AIComposer 2.4.0 for Mac. Non-destructive AI repair layers with feathered masks, background generation, scrolling blue status feedback and selection-first editing. 43,943 bundled reference images for offline inspiration.">
+  <meta name="description" content="AIComposer 2.4.1 for Mac. Layered PSD export and Save As PSD, non-destructive AI repair layers, background generation and a real workflow recording. 43,943 bundled reference images for offline inspiration.">
   <link rel="icon" href="./favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="./icon.png">
   <style>
@@ -155,6 +155,7 @@
     .download-command { padding: 18px; overflow-x: auto; background: #11100d; border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
     #copy-status { margin-left: 12px; }
     @media (max-width: 620px) { .skill-pair { grid-template-columns: 1fr; gap: 14px; } .library-stats > div { padding: 20px 7px; } .library-stats span { font-size: .72rem; } .download-section { padding: 22px; } }
+
     .demo-section { border-top: 1px solid var(--line); margin-top: 20px; scroll-margin-top: 24px; }
     .demo-section .section-heading { margin-bottom: 8px; }
     .demo-duration { border: 1px solid #5d4b2c; border-radius: 30px; padding: 6px 14px; color: var(--accent); font: .8rem ui-sans-serif, system-ui, sans-serif; }
@@ -188,21 +189,21 @@
         <div class="kicker">macOS · Offline Library · AI Studio</div>
         <h1 data-lang="zh">真实参考，<br>离线灵感，<br>你的下一张作品。</h1>
         <h1 data-lang="en">Real references.<br>Offline inspiration.<br>Your next layer.</h1>
-        <p class="lead" data-lang="zh">39 张风格卡、23,196 条原始提示词与 43,943 张参考图，全部随应用内置。从真实参考出发，局部修改自动生成带羽化蒙版的修补图层。生图与局部编辑在后台运行，淡蓝色滚动斜纹和计时让等待清晰可见。检索与看图无需联网，AI 整理和生图连接你设置的模型服务。</p>
-        <p class="lead" data-lang="en">39 style cards, 23,196 original prompts and 43,943 reference images, all bundled with the app. Start with real references, then edit on new repair layers with feathered masks. Generation and local edits run in the background, with scrolling blue stripes and elapsed time. Search and browse offline; AI adaptation and generation connect to your configured model service.</p>
+        <p class="lead" data-lang="zh">39 张风格卡、23,196 条原始提示词与 43,943 张参考图，全部随应用内置。从真实参考出发，局部修改自动生成带羽化蒙版的修补图层。生图与局部编辑在后台运行，淡蓝色滚动斜纹和计时让等待清晰可见。完成后可导出分层 PSD，继续后期制作。检索与看图无需联网，AI 整理和生图连接你设置的模型服务。</p>
+        <p class="lead" data-lang="en">39 style cards, 23,196 original prompts and 43,943 reference images, all bundled with the app. Start with real references, then edit on new repair layers with feathered masks. Generation and local edits run in the background, with scrolling blue stripes and elapsed time. Export a layered PSD for finishing. Search and browse offline; AI adaptation and generation connect to your configured model service.</p>
         <div class="actions">
           <a class="btn primary" href="#download">
-            <span data-lang="zh">下载 2.4.0 完整离线版</span>
-            <span data-lang="en">Get version 2.4.0</span>
+            <span data-lang="zh">下载 2.4.1 完整离线版</span>
+            <span data-lang="en">Get version 2.4.1</span>
           </a>
           <a class="btn ghost" href="#demo"><span data-lang="zh">观看操作实录 ↗</span><span data-lang="en">Watch the workflow ↗</span></a>
           <a class="text-link" href="https://github.com/bennix/AIComposer">GitHub</a>
         </div>
-        <p class="meta" data-lang="zh">macOS 26.5 · AIComposer 2.4.0 · Developer ID 签名并经 Apple 公证</p>
-        <p class="meta" data-lang="en">macOS 26.5 · AIComposer 2.4.0 · Developer ID signed and Apple notarized</p>
+        <p class="meta" data-lang="zh">macOS 26.5 · AIComposer 2.4.1 · Developer ID 签名并经 Apple 公证</p>
+        <p class="meta" data-lang="en">macOS 26.5 · AIComposer 2.4.1 · Developer ID signed and Apple notarized</p>
       </div>
       <aside class="guide-preview" aria-label="Creative flow preview">
-        <div class="preview-top"><span>AIComposer / Creative guide</span><span class="release">2.4.0</span></div>
+        <div class="preview-top"><span>AIComposer / Creative guide</span><span class="release">2.4.1</span></div>
         <h2 data-lang="zh">把资料库变成创作流</h2><h2 data-lang="en">Turn references into direction.</h2>
         <p class="preview-hint" data-lang="zh">点选步骤，预览创作流程</p><p class="preview-hint" data-lang="en">Choose a step to preview the flow</p>
         <div class="flow-tabs" role="group" aria-label="Creative flow steps">
@@ -242,13 +243,15 @@
           <a href="./media/aicomposer-workflow.mp4"><span data-lang="zh">单独打开视频 ↗</span><span data-lang="en">Open the video ↗</span></a>
         </figcaption>
       </figure>
-      <p class="small" data-lang="zh">实录展示生图与智能选物流程；PSD 导出与另存为功能将在 2.4.1 发布，目前正在完成 Apple 公证。</p>
-      <p class="small" data-lang="en">The recording demonstrates generation and intelligent object selection. PSD export and Save As PSD are coming in version 2.4.1, which is currently undergoing Apple notarization.</p>
+      <p class="small" data-lang="zh">实录展示生图与智能选物流程；本次 2.4.1 另新增 PSD 导出与另存为功能，详见下方更新说明。</p>
+      <p class="small" data-lang="en">The recording demonstrates generation and intelligent object selection. Version 2.4.1 also adds PSD export and Save As PSD; see the release notes below.</p>
     </section>
 
     <section id="release-notes">
-      <div class="kicker">What’s new / 2026.12.10</div><h2 data-lang="zh">2.4.0 更新说明</h2><h2 data-lang="en">What’s new in 2.4.0</h2>
+      <div class="kicker">What’s new / 2026.12.11</div><h2 data-lang="zh">2.4.1 更新说明</h2><h2 data-lang="en">What’s new in 2.4.1</h2>
       <div class="grid">
+        <article class="tile"><h3 data-lang="zh">导出 PSD，继续图层创作</h3><h3 data-lang="en">Take your layers to Photoshop</h3><p data-lang="zh">文件菜单新增“导出 PSD…”与“另存为 PSD…”。保留独立像素图层、分组、中文名称、画布外位置、显隐、透明度、混合模式及对齐像素蒙版。PSD 副本不会改变原生工程的保存位置。</p><p data-lang="en">New “Export PSD…” and “Save As PSD…” commands preserve separate pixel layers, groups, Unicode names, off-canvas positions, visibility, opacity, blend modes and aligned pixel masks. A PSD copy leaves your native project path intact.</p></article>
+        <article class="tile"><h3 data-lang="zh">转换方式，保存前说明</h3><h3 data-lang="en">Clear conversion details before saving</h3><p data-lang="zh">文字、形状、图层效果和变换后的蒙版会栅格化。复杂调整、剪贴或带蒙版分组会保存可见合成图与隐藏的源像素图层。保存窗口明确说明；保留 .comp 工程可继续完整原生编辑。</p><p data-lang="en">Text, shapes, effects and transformed masks are rasterized. Complex adjustments, clipping or masked groups produce a visible compatibility composite with hidden source pixel layers. The save panel explains this; keep a .comp project for full native editability.</p></article>
         <article class="tile"><h3 data-lang="zh">修补图层，原图始终保留</h3><h3 data-lang="en">Repair layers keep the original intact</h3><p data-lang="zh">局部修改默认新建独立修补图层和可编辑羽化蒙版。用画笔、橡皮细化边缘，切换图层显隐即可对比前后，整次修补支持一步撤销。</p><p data-lang="en">Local edits create a new repair layer with an editable feathered mask. Refine the edge with a brush or eraser, toggle visibility to compare, and undo the insertion in one step.</p></article>
         <article class="tile"><h3 data-lang="zh">后台生成，继续编辑</h3><h3 data-lang="en">Keep editing while AI works</h3><p data-lang="zh">普通生图、局部编辑、智能选物和分层提交后关闭参数窗口。等待时可继续切图层、画下一选区；图层面板顶部可查看、取消或应用任务，最多四个运行中或待应用任务。</p><p data-lang="en">Generation, local edits, object selection and decomposition close their parameter window after submission. Keep switching layers and drawing selections. Inspect, cancel or apply up to four running or pending tasks above Layers.</p></article>
         <article class="tile"><h3 data-lang="zh">淡蓝色滚动斜纹</h3><h3 data-lang="en">Scrolling pale blue stripes</h3><p data-lang="zh">生成期间整条底部状态栏显示持续滚动的淡蓝色斜纹，并显示任务数量、当前任务与已等待时间。完成或取消后停止，不显示虚构的完成百分比。</p><p data-lang="en">While AI works, pale blue diagonal stripes scroll across the status bar alongside the task count, current task and elapsed time. They stop on completion or cancellation; no invented percentage is shown.</p></article>
@@ -261,7 +264,7 @@
     </section>
 
     <section class="library-feature" id="offline-library">
-      <div class="section-heading"><div><div class="kicker">2.4.0 / The offline edition</div><h2 data-lang="zh">一整座灵感库，已经在你的 Mac 里。</h2><h2 data-lang="en">An entire reference library. Already on your Mac.</h2></div></div>
+      <div class="section-heading"><div><div class="kicker">2.4.1 / The offline edition</div><h2 data-lang="zh">一整座灵感库，已经在你的 Mac 里。</h2><h2 data-lang="en">An entire reference library. Already on your Mac.</h2></div></div>
       <div class="library-stats">
         <div><strong>39</strong><span data-lang="zh">风格卡</span><span data-lang="en">Style cards</span></div>
         <div><strong>23,196</strong><span data-lang="zh">原始提示词与帖子</span><span data-lang="en">Original prompts &amp; posts</span></div>
@@ -316,15 +319,15 @@
     </section>
 
     <section id="download" class="download-section">
-      <div class="kicker">Download / 2.4.0 · Build 29</div>
+      <div class="kicker">Download / 2.4.1 · Build 30</div>
       <h2 data-lang="zh">把完整离线版带回你的 Mac。</h2><h2 data-lang="en">Bring the offline edition to your Mac.</h2>
-      <p data-lang="zh">完整公证 DMG 约 <strong>7.36GB</strong>，支持 Apple Silicon 与 Intel，要求 macOS 26.5 或更新版本。GitHub 每个发布文件限制小于 2GiB，因此下载分成四段，合并后与本地公证原件逐字节一致。</p>
-      <p data-lang="en">The complete notarized DMG is about <strong>7.36GB</strong>, for Apple Silicon and Intel on macOS 26.5 or later. GitHub limits each release asset to under 2GiB, so the download uses four parts that reconstruct the original notarized DMG byte-for-byte.</p>
-      <div class="actions"><a class="btn primary" href="https://github.com/bennix/AIComposer/releases/tag/v2.4.0"><span data-lang="zh">打开 2.4.0 下载页</span><span data-lang="en">Open the 2.4.0 release</span></a><a class="btn ghost" href="https://github.com/bennix/AIComposer/releases/download/v2.4.0/download-aicomposer.command"><span data-lang="zh">查看 / 下载合并助手</span><span data-lang="en">View / download helper</span></a></div>
+      <p data-lang="zh">完整公证 DMG 约 <strong>7.37GB</strong>，支持 Apple Silicon 与 Intel，要求 macOS 26.5 或更新版本。GitHub 每个发布文件限制小于 2GiB，因此下载分成四段，合并后与本地公证原件逐字节一致。</p>
+      <p data-lang="en">The complete notarized DMG is about <strong>7.37GB</strong>, for Apple Silicon and Intel on macOS 26.5 or later. GitHub limits each release asset to under 2GiB, so the download uses four parts that reconstruct the original notarized DMG byte-for-byte.</p>
+      <div class="actions"><a class="btn primary" href="https://github.com/bennix/AIComposer/releases/tag/v2.4.1"><span data-lang="zh">打开 2.4.1 下载页</span><span data-lang="en">Open the 2.4.1 release</span></a><a class="btn ghost" href="https://github.com/bennix/AIComposer/releases/download/v2.4.1/download-aicomposer.command"><span data-lang="zh">查看 / 下载合并助手</span><span data-lang="en">View / download helper</span></a></div>
       <h3 data-lang="zh">在终端运行，自动下载、合并并校验</h3><h3 data-lang="en">Run in Terminal to download, join and verify</h3>
       <p class="small" data-lang="zh">此命令先保存可查看的下载助手，再运行它；仅准备安装包，不会安装或启动 App。需要约 16GB 可用空间保存分段与合并后的 DMG，安装 App 另需约 8GB。网络中断后可运行同一命令重试。</p>
       <p class="small" data-lang="en">This command saves an inspectable helper and runs it. It prepares the DMG without installing or launching the app. Allow about 16GB for the parts and reconstructed DMG, plus about 8GB to install the app. Run it again after an interrupted download.</p>
-      <pre class="download-command"><code id="download-code">curl -fL https://github.com/bennix/AIComposer/releases/download/v2.4.0/download-aicomposer.command -o "$HOME/Downloads/download-aicomposer.command" &amp;&amp; bash "$HOME/Downloads/download-aicomposer.command"</code></pre>
+      <pre class="download-command"><code id="download-code">curl -fL https://github.com/bennix/AIComposer/releases/download/v2.4.1/download-aicomposer.command -o "$HOME/Downloads/download-aicomposer.command" &amp;&amp; bash "$HOME/Downloads/download-aicomposer.command"</code></pre>
       <button class="lang" type="button" id="copy-download"><span data-lang="zh">复制下载命令</span><span data-lang="en">Copy download command</span></button><span id="copy-status" class="small" role="status"></span>
       <p class="small" data-lang="zh">也可以从发布页手动下载四段，再按 <a href="https://github.com/bennix/AIComposer/blob/main/docs/install-offline-edition.md">安装说明</a> 合并。完整离线版需要手动下载；不会自动下载数 GB 数据。</p>
       <p class="small" data-lang="en">You can also download all four parts manually and follow the <a href="https://github.com/bennix/AIComposer/blob/main/docs/install-offline-edition.md">installation guide</a>. The complete offline edition requires a manual download; multi-GB data is not downloaded automatically.</p>

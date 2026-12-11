@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><title>AIComposer</title><item>
-<title>AIComposer 2.4.0 — Non-destructive Editing and Background Creation</title>
-<pubDate>Thu, 10 Dec 2026 07:01:51 +0000</pubDate>
-<sparkle:version>29</sparkle:version><sparkle:shortVersionString>2.4.0</sparkle:shortVersionString>
+<title>AIComposer 2.4.1 — Layered PSD Export and Workflow Recording</title>
+<pubDate>Fri, 11 Dec 2026 01:51:25 +0000</pubDate>
+<sparkle:version>30</sparkle:version><sparkle:shortVersionString>2.4.1</sparkle:shortVersionString>
 <sparkle:minimumSystemVersion>26.5</sparkle:minimumSystemVersion>
-<description><![CDATA[<p>Non-destructive repair masks, background jobs, scrolling blue status stripes and explicit selection-first editing. All offline resources remain bundled.</p><p>非破坏性修补、后台任务、淡蓝色滚动斜纹与选区优先界面。完整离线版需要手动下载；下载助手逐段校验并重建 DMG。</p>]]></description>
+<description><![CDATA[<p>Layered PSD export and Save As PSD copies, plus a real workflow recording on the landing page. All offline reference resources remain bundled.</p><p>新增 PSD 导出与另存为副本；完整离线版需要手动下载。下载助手逐段校验并重建公证 DMG。</p>]]></description>
 <link>https://bennix.github.io/AIComposer/#download</link><sparkle:informationalUpdate/>
 </item></channel></rss>

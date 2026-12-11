@@ -13,9 +13,9 @@ macOS image editor with **AI generate / edit**, forked from [robbietilton/Compos
 
 **Download (notarized DMG):** https://github.com/bennix/AIComposer/releases/latest
 
-**2.4.0:** 非破坏性修补图层与羽化蒙版、后台 AI 任务、淡蓝色滚动斜纹与等待计时，以及选区优先的明确界面提示。全部离线资源保留。详见 [更新说明](docs/release-notes-2.4.0.md)。
+**2.4.1:** 新增“导出 PSD…”与“另存为 PSD…”，保留独立像素图层、分组与对齐蒙版。保留非破坏性修补、后台任务与完整离线资源。详见 [更新说明](docs/release-notes-2.4.1.md) 与 [操作实录](https://bennix.github.io/AIComposer/#demo)。
 
-**New in 2.4.0:** Non-destructive repair layers with feathered masks, background AI jobs, scrolling blue status stripes with elapsed time, and explicit selection-first editing. All offline resources remain bundled.
+**New in 2.4.1:** Layered PSD export and Save As PSD copies, preserving pixel layers, groups and aligned masks. Non-destructive editing, background jobs and all offline resources remain included. [Watch the workflow](https://bennix.github.io/AIComposer/#demo).
 
 ---
 
@@ -109,7 +109,7 @@ AI 生图与风格重绘等面板现支持四步创作引导，包含 Vibe Shot 
 
 39 张风格卡、23,196 条原始文本，以及 43,943 张内置图片（OIP 38,519 + OpenNana 5,424）。检索和浏览无需联网；AI 整理及生图仍连接设置中的模型服务。
 
-完整公证 DMG 约 7.36GB，因 GitHub 单个发布文件小于 2GiB 的限制，使用四个分段发布。[安装与校验说明](docs/install-offline-edition.md) · [2.2.0 更新说明](docs/release-notes-2.2.0.md)。合并后与本地公证原件逐字节一致，Sparkle 会提示手动下载。
+完整公证 DMG 约 7.37GB，因 GitHub 单个发布文件小于 2GiB 的限制，使用四个分段发布。[安装与校验说明](docs/install-offline-edition.md) · [2.4.1 更新说明](docs/release-notes-2.4.1.md)。合并后与本地公证原件逐字节一致，Sparkle 会提示手动下载。
 
 The complete notarized DMG is distributed as four verified parts. Use the download helper in the release to reconstruct it. Search and resource browsing are offline; AI operations require a model connection.
 
