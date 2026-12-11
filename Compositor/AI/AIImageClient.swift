@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import OSLog
 
 nonisolated struct AIGeneratedImage: Sendable {
     let data: Data
@@ -305,8 +306,10 @@ nonisolated struct AIImageClient: Sendable {
         }
         guard let first = images.first else { throw AIImageError.noImageInResponse }
         let text = parts.filter { $0["thought"] as? Bool != true }.compactMap { $0["text"] as? String }.joined(separator: "\n")
+        let names = AISemanticLayers.names(from: text)
+        Logger(subsystem: "com.aicomposer.ai", category: "response").info("Image response: images=\(images.count, privacy: .public), parsedNames=\(names.count, privacy: .public), textBytes=\(text.utf8.count, privacy: .public)")
         return AIGeneratedImage(data: first, additionalImages: Array(images.dropFirst()),
-                                semanticLayerNames: AISemanticLayers.names(from: text))
+                                semanticLayerNames: names)
     }
 
     static func throwIfFailed(data: Data, response: URLResponse) throws {

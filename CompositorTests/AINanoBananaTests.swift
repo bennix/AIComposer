@@ -212,6 +212,21 @@ struct AINanoBananaTests {
         #expect(throws: (any Error).self) { try AISemanticLayers.validatedNames(["图层 1"], count: 1) }
     }
 
+    @Test func semanticNamesAcceptAlternativeJSONAndSeparateBlocks() {
+        #expect(AISemanticLayers.names(from: #"{"layers":["汽车","路面"]}"#) == ["汽车", "路面"])
+        #expect(AISemanticLayers.names(from: #"{"objects":[{"label":"汽车"},{"label":"路面"}]}"#) == ["汽车", "路面"])
+        #expect(AISemanticLayers.names(from: #"{"name":"汽车"} text {"name":"路面"}"#) == ["汽车", "路面"])
+        #expect(AISemanticLayers.names(from: #"{"layers":[{"name":"标牌 {A}"}]}"#) == ["标牌 {A}"])
+    }
+
+    @Test func semanticNamesAreOptionalWithoutInventingObjectIdentity() throws {
+        #expect(AISemanticLayers.resolvedNames([], count: 2) == ["AI · 1", "AI · 2"])
+        #expect(AISemanticLayers.resolvedNames(["汽车"], count: 2) == ["AI · 1", "AI · 2"])
+        #expect(AISemanticLayers.resolvedNames(["汽车", "Layer 2"], count: 2) == ["汽车", "AI · 2"])
+        #expect(try AISemanticLayers.validatedNames(AISemanticLayers.resolvedNames([], count: 2), count: 2).count == 2)
+        #expect(AISemanticLayers.resolvedNames([], count: 16).isEmpty)
+    }
+
     @Test func semanticRequestAsksForOpaqueMasksWithoutAForcedPlate() throws {
         let prompt = AINanoBananaAction.decompose.prompt(target: "", details: "拆出车身、车轮和车灯", hasSelection: false)
         #expect(prompt.contains("SEMANTIC") && prompt.contains("车身、车轮和车灯"))

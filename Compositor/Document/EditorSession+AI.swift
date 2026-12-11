@@ -591,7 +591,7 @@ extension EditorSession {
                 guard let decomposition else { throw AIImageError.noDocument }
                 let rasters = images.map { ExportRaster(image: $0) }
                 let sourceRaster = ExportRaster(image: decomposition.image)
-                let names = response.semanticLayerNames
+                let names = AISemanticLayers.resolvedNames(response.semanticLayerNames, count: images.count)
                 let budget = 100_000_000 - snapshot.images.values.reduce(0) { $0 + $1.image.width * $1.image.height }
                 let task = Task.detached {
                     try AISemanticLayerSeparator.separate(rasters, names: names, source: sourceRaster, pixelBudget: budget)
