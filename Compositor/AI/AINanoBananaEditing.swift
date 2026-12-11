@@ -12,7 +12,7 @@ nonisolated enum AINanoBananaAction: String, CaseIterable, Identifiable, Sendabl
     var title: String {
         switch self {
         case .extract: L10n.t("Extract Transparent Object")
-        case .decompose: L10n.t("Decompose Current Layer")
+        case .decompose: L10n.t("Semantically Decompose Current Layer")
         case .upscale: L10n.t("Upscale to 2K / 4K / 8K")
         case .select: L10n.t("Smart Object Selection")
         case .remove: L10n.t("Smart Object Removal")
@@ -59,7 +59,7 @@ nonisolated enum AINanoBananaAction: String, CaseIterable, Identifiable, Sendabl
         case .upscale:
             return ""
         case .decompose:
-            return "Decompose the complete source image into separate aligned raster layers, in back-to-front order. First return one fully opaque inpainted background plate with the foreground subjects removed. Then return each foreground subject as its own separate transparent RGBA PNG. Preserve the full original canvas, exact positions, scales, fine edges, lighting and occlusion order. Return each layer as a separate image, never a contact sheet or a flattened composite. \(details)"
+            return "Perform SEMANTIC decomposition of the supplied current-layer image. Identify distinct meaningful objects, regions, text and requested components: for example a person, each car, trees, buildings, sky, road, signs and lettering. Separate instances by position when needed. If the user requests parts (such as car body, wheels, windows and lights), follow that granularity. Do not invent objects absent from the source. Do not divide by depth or collapse the scene into background and foreground. Return 1 to 15 separate full-canvas RGBA PNG images in back-to-front compositing order, one semantic object or component per image. Keep only that component's original visible pixels at their exact original positions and scale; all other pixels must be truly transparent. Preserve fine edges and original transparency. Do not inpaint hidden content, repaint, center, crop, label the image, create checkerboards, contact sheets, an opaque background plate or a flattened composite. All images must have the source aspect ratio and aligned dimensions. Return one text JSON manifest {\"layers\":[{\"name\":\"天空\"},{\"name\":\"路面\"},{\"name\":\"左侧汽车\"}]} whose names correspond EXACTLY to the returned image order and count; adapt the example list to the actual scene. Use short, specific semantic names, never Background, Foreground, Layer 1 or Object 1. User's optional split instructions: \(details)"
         case .select, .extract:
             return "Extract only \(subject) from the original photo onto a true transparent RGBA PNG. Preserve the original full canvas dimensions and the object's exact position, scale and fine edges. All pixels outside the object must be transparent. Do not center, crop, redraw the object, add a background, checkerboard, outline or border."
         case .remove:

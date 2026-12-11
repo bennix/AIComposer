@@ -19488,6 +19488,116 @@
           }
         }
       }
+    },
+    "Semantically Decompose Current Layer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语义分拆当前图层"
+          }
+        }
+      }
+    },
+    "AI Semantic Decompose Current Layer…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 语义分拆当前图层…"
+          }
+        }
+      }
+    },
+    "Semantic Decomposition": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语义分拆"
+          }
+        }
+      }
+    },
+    "Semantic split instructions (optional)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语义分拆要求（选填）"
+          }
+        }
+      }
+    },
+    "Identifies meaningful objects, regions, text or requested parts in the current layer and creates a named transparent layer for each. Optional example: separate the car body, wheels, windows and lights. Keeps placement and the original for comparison; undo restores it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别当前图层中有明确语义的对象、区域、文字或指定部件，分别生成按对象命名的透明图层。可选填：将汽车拆为车身、车轮、车窗和车灯。保留位置及原图层，支持对比与撤销。"
+          }
+        }
+      }
+    },
+    "Semantic decomposition needs a specific object name for each returned image. Try again or describe the objects to separate.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型需为每张分拆图提供具体的语义对象名称。请重试或填写要拆分的对象。"
+          }
+        }
+      }
+    },
+    "Semantic decomposition must return one to fifteen named object layers.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语义分拆需返回 1 至 15 个带对象名称的图层。"
+          }
+        }
+      }
+    },
+    "Each semantic layer must contain a visible object with true transparency outside it. No layers were changed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个语义图层需包含可见对象，对象外部必须真正透明。原图层未被修改。"
+          }
+        }
+      }
+    },
+    "Identifies meaningful objects, regions, text or requested parts in the current layer. Each named layer keeps the original pixels and position; unassigned pixels are preserved separately. Optional example: separate car body, wheels, windows and lights. The original is kept for comparison; undo restores it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别当前图层中有明确语义的对象、区域、文字或指定部件。每个图层保留原始像素与位置，未识别到的像素单独保留。可选填：拆出车身、车轮、车窗和车灯。原图层保留用于对比，支持撤销。"
+          }
+        }
+      }
+    },
+    "Unassigned pixels": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未归类像素"
+          }
+        }
+      }
+    },
+    "A semantic object has no visible source pixels. Try again with clearer split instructions.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "某个语义对象没有对应的可见原图像素。请填写更明确的拆分要求后重试。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

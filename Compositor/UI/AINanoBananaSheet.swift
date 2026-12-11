@@ -57,8 +57,8 @@ struct AINanoBananaSheet: View {
                     ForEach(["2K", "4K", "8K"], id: \.self) { Text($0).tag($0) }
                 }
             }
-            if action.needsDetails {
-                Text(L10n.t(action == .relight ? "Lighting and environment" : "Requested change")).font(.headline)
+            if action.needsDetails || action == .decompose {
+                Text(L10n.t(action == .decompose ? "Semantic split instructions (optional)" : action == .relight ? "Lighting and environment" : "Requested change")).font(.headline)
                 TextEditor(text: $details)
                     .frame(height: 90)
                     .padding(6)
@@ -105,7 +105,7 @@ struct AINanoBananaSheet: View {
 
     private var guidance: String {
         if action == .decompose {
-            return L10n.t("Decomposes only the current layer into a background and separate foreground layers. Keeps its placement, transparency and folder. The original is hidden for comparison; undo restores it.")
+            return L10n.t("Identifies meaningful objects, regions, text or requested parts in the current layer. Each named layer keeps the original pixels and position; unassigned pixels are preserved separately. Optional example: separate car body, wheels, windows and lights. The original is kept for comparison; undo restores it.")
         }
         if action == .upscale {
             return L10n.t("Resizes the document and existing layers together, then adds the higher-resolution result. Small 8K sources require an additional 4K request. Large outputs take longer and incur model charges.")

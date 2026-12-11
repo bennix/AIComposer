@@ -315,7 +315,7 @@ struct CompositorApp: App {
                         }
                     }.disabled(!session.canEditLayers || session.document == nil)
                     if aiSettings.selectedModel.supportsNanoBananaEditing {
-                        Button(L10n.t("AI Decompose Current Layer…")) { session.openNanoBanana(.decompose) }
+                        Button(L10n.t("AI Semantic Decompose Current Layer…")) { session.openNanoBanana(.decompose) }
                             .disabled(!session.canDecomposeActiveLayer)
                         Divider()
                     }

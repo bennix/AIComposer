@@ -5,6 +5,7 @@ nonisolated struct AIGeneratedImage: Sendable {
     let data: Data
     var additionalImages: [Data] = []
     var revisedPrompt: String?
+    var semanticLayerNames: [String] = []
 }
 
 nonisolated struct AIImageRequest: Sendable {
@@ -225,7 +226,9 @@ nonisolated struct AIImageClient: Sendable {
         }
         var parts: [[String: Any]] = []
         if let image = request.imagePNG {
-            parts.append(["text": L10n.t("ai.prompt.backgroundPhoto")])
+            parts.append(["text": request.rasterLayers
+                ? "Source layer image. Semantically separate only the visible content of this layer."
+                : L10n.t("ai.prompt.backgroundPhoto")])
             var part: [String: Any] = ["inlineData": ["mimeType": "image/png", "data": image.base64EncodedString()]]
             if request.model.supportsNanoBananaEditing, request.coveragePNG != nil {
                 part["imageMetadata"] = ["referenceType": "BASE_IMAGE"]
@@ -301,7 +304,9 @@ nonisolated struct AIImageClient: Sendable {
             }
         }
         guard let first = images.first else { throw AIImageError.noImageInResponse }
-        return AIGeneratedImage(data: first, additionalImages: Array(images.dropFirst()))
+        let text = parts.filter { $0["thought"] as? Bool != true }.compactMap { $0["text"] as? String }.joined(separator: "\n")
+        return AIGeneratedImage(data: first, additionalImages: Array(images.dropFirst()),
+                                semanticLayerNames: AISemanticLayers.names(from: text))
     }
 
     static func throwIfFailed(data: Data, response: URLResponse) throws {

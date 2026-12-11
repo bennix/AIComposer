@@ -541,7 +541,7 @@ extension EditorSession {
             let selectedRegion = action.usesWholeCanvas ? nil : selection
             let work = try AIImagePipeline.workImage(canvas: raster.image, selection: selectedRegion)
             let source = try action == .upscale && work.image.width * work.image.height > 2_100_000
-                ? work.image : AINanoBananaImages.uploadImage(work.image, flattenOnWhite: action != .upscale)
+                ? work.image : AINanoBananaImages.uploadImage(work.image, flattenOnWhite: action != .upscale && action != .decompose)
             let sourceSize = CGSize(width: source.width, height: source.height)
             let coverage = try work.coverage.map { try AINanoBananaImages.binaryMask($0, size: sourceSize) }
             var editPrompt = action.prompt(target: target, details: details, hasSelection: coverage != nil)
@@ -571,7 +571,7 @@ extension EditorSession {
                 imagePNG: sourcePNG,
                 coveragePNG: try coverage.map { try AIImagePipeline.pngData(from: $0) },
                 selectionHint: coverage == nil ? nil : AIImagePipeline.selectionHint(for: work),
-                transparentBackground: action == .select || action == .extract,
+                transparentBackground: action == .select || action == .extract || action == .decompose,
                 upscaleResolution: action == .upscale ? upscaleResolution : nil,
                 rasterLayers: action == .decompose
             ))
@@ -588,7 +588,19 @@ extension EditorSession {
                 endEdit()
             } else if action == .decompose {
                 let images = try ([response.data] + response.additionalImages).map { try AIImagePipeline.image(from: $0) }
-                try commitNanoBananaLayers(images, canvas: work.canvasSize, source: decomposition)
+                guard let decomposition else { throw AIImageError.noDocument }
+                let rasters = images.map { ExportRaster(image: $0) }
+                let sourceRaster = ExportRaster(image: decomposition.image)
+                let names = response.semanticLayerNames
+                let budget = 100_000_000 - snapshot.images.values.reduce(0) { $0 + $1.image.width * $1.image.height }
+                let task = Task.detached {
+                    try AISemanticLayerSeparator.separate(rasters, names: names, source: sourceRaster, pixelBudget: budget)
+                }
+                let cutouts = try await withTaskCancellationHandler {
+                    try await task.value
+                } onCancel: { task.cancel() }
+                try Task.checkCancellation()
+                try commitNanoBananaLayers(images, names: names, canvas: work.canvasSize, source: decomposition, cutouts: cutouts)
             } else if action == .extract {
                 _ = try AINanoBananaImages.selectionPath(from: output, canvas: work.canvasSize)
                 insertGenerated(try AIImagePipeline.asset(from: output, name: action.title), origin: .zero, displaySize: work.canvasSize)
@@ -622,47 +634,45 @@ extension EditorSession {
 
 extension EditorSession {
     /// Decode, validate and prepare every asset before changing the native layer stack.
-    func commitNanoBananaLayers(_ images: [CGImage], canvas: CGSize, source: AILayerDecompositionSource? = nil) throws {
-        guard let document, images.count >= 2, images.count <= 15,
-              document.layers.count + images.count + 1 <= 10_000 else {
-            throw AIImageError.transport(L10n.t("Layer decomposition must return a background and at least one separate foreground image."))
+    func commitNanoBananaLayers(_ images: [CGImage], names: [String], canvas: CGSize, source: AILayerDecompositionSource? = nil, cutouts: [AISemanticCutout]? = nil) throws {
+        let names = try AISemanticLayers.validatedNames(names, count: images.count)
+        let prepared: [AISemanticCutout]
+        if let cutouts { prepared = cutouts }
+        else if let source {
+            prepared = try AISemanticLayerSeparator.separate(images.map { ExportRaster(image: $0) }, names: names,
+                                                            source: ExportRaster(image: source.image))
+        } else {
+            prepared = try images.enumerated().map { index, image in
+                try AISemanticLayerSeparator.validate(image, count: images.count)
+                return AISemanticCutout(name: names[index], image: image, unitRect: CGRect(x: 0, y: 0, width: 1, height: 1))
+            }
+        }
+        guard let document, !prepared.isEmpty, images.count <= 15,
+              document.layers.count + prepared.count + 1 <= 10_000 else {
+            throw AIImageError.transport(L10n.t("Semantic decomposition must return one to fifteen named object layers."))
         }
         var group = ImageLayer(name: L10n.t("Nano Banana Layers"), blankSize: canvas)
         group.isGroup = true
         if let source {
-            group.name = source.layer.name + " · " + L10n.t("Decompose into Layers")
+            group.name = source.layer.name + " · " + L10n.t("Semantic Decomposition")
             group.parentID = source.layer.parentID
             group.opacity = source.layer.opacity
             group.isVisible = source.layer.isVisible
             group.transform = source.placement
-            if let coverage = source.coverage {
-                group.mask = LayerMask(asset: try AIImagePipeline.asset(from: coverage, name: L10n.t("Layer Mask")))
-            }
         }
-        let layers = try images.enumerated().map { index, image -> ImageLayer in
-            let ratio = CGFloat(image.width) / CGFloat(image.height)
-            guard abs(ratio / (canvas.width / canvas.height) - 1) < 0.02 else {
-                throw AIImageError.transport(L10n.t("The returned layers do not share the original canvas proportions."))
-            }
-            let bytes = try AINanoBananaImages.pixels(image)
-            let alphas = stride(from: 3, to: bytes.count, by: 4)
-            if index == 0 {
-                guard alphas.allSatisfy({ bytes[$0] == 255 }) else {
-                    throw AIImageError.transport(L10n.t("Layer decomposition needs an opaque background plate."))
-                }
-            } else {
-                guard alphas.contains(where: { bytes[$0] < 16 }), alphas.contains(where: { bytes[$0] >= 128 }) else {
-                    throw AIImageError.transport(L10n.t("A foreground layer is missing genuine transparency or visible content."))
-                }
-            }
-            let name = index == 0 ? L10n.t("Background") : L10n.format("Foreground %d", index)
-            var layer = ImageLayer(asset: try AIImagePipeline.asset(from: image, name: name), origin: .zero)
+        let layers = try prepared.map { cutout -> ImageLayer in
+            let name = cutout.name
+            var layer = ImageLayer(asset: try AIImagePipeline.asset(from: cutout.image, name: name), origin: .zero)
             layer.parentID = group.id
-            layer.transform = source?.placement ?? LayerTransform(origin: .zero, size: canvas)
+            let original = source?.placement ?? LayerTransform(origin: .zero, size: canvas)
+            let rect = cutout.unitRect
+            let map = CGAffineTransform(a: rect.width, b: 0, c: 0, d: rect.height, tx: rect.minX, ty: rect.minY)
+                .concatenating(original.unitToDocument)
+            layer.transform = original.placing(map)
             layer.blendMode = source?.layer.blendMode ?? .normal
             return layer
         }
-        beginEdit(L10n.t("Decompose into Layers"))
+        beginEdit(L10n.t("Semantic Decomposition"))
         if let source, let index = self.document?.layers.firstIndex(where: { $0.id == source.layer.id }) {
             self.document?.layers[index].isVisible = false
             self.document?.layers.insert(contentsOf: [group] + layers, at: index + 1)

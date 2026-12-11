@@ -5,7 +5,6 @@ struct AILayerDecompositionSource {
     let layer: ImageLayer
     let image: CGImage
     let placement: LayerTransform
-    let coverage: CGImage?
 }
 
 extension EditorSession {
@@ -44,12 +43,7 @@ extension EditorSession {
             guard let clipped = context.makeImage() else { throw ExportError.render }
             image = clipped
         }
-        let pixels = try AINanoBananaImages.pixels(image)
-        let alpha = stride(from: 3, to: pixels.count, by: 4).map { pixels[$0] }
-        let coverage: CGImage?
-        if alpha.allSatisfy({ $0 == 255 }) { coverage = nil }
-        else { coverage = try PSDChannelCoder.maskImage(width: image.width, height: image.height, gray: alpha) }
-        return AILayerDecompositionSource(layer: layer, image: image, placement: placement, coverage: coverage)
+        return AILayerDecompositionSource(layer: layer, image: image, placement: placement)
     }
 
     /// Bake live clipping into the local alpha without including the base's visible colors.

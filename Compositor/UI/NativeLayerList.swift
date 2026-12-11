@@ -624,7 +624,7 @@ private final class LayerCell: NSTableCellView, NSTextFieldDelegate, NSMenuDeleg
         for (title, action) in [("Rename…", #selector(rename)), ("Hide/Show Layer", #selector(toggleVisibility)),
                                 ("Add White Mask", #selector(addWhiteMask)), ("Add Black Mask", #selector(addBlackMask)),
                                 ("Enable/Disable Mask", #selector(toggleMask)), ("Delete Mask", #selector(deleteMask)), ("Release Clipping Mask", #selector(removeLiveMask)),
-                                ("Move Out of Folder", #selector(moveOut)), ("AI Decompose Current Layer…", #selector(decomposeLayer)), ("Merge Down", #selector(mergeLayers)),
+                                ("Move Out of Folder", #selector(moveOut)), ("AI Semantic Decompose Current Layer…", #selector(decomposeLayer)), ("Merge Down", #selector(mergeLayers)),
                                 ("Delete Layer / Folder", #selector(deleteLayer))] {
             let item = NSMenuItem(title: L10n.t(title), action: action, keyEquivalent: "")
             item.representedObject = title

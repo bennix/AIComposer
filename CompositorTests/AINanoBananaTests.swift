@@ -6,14 +6,15 @@ import Synchronization
 @testable import Compositor
 
 struct AINanoBananaTests {
-    private func image(width: Int = 512, height: Int = 512, transparent: Bool = false) throws -> CGImage {
+    private func image(width: Int = 512, height: Int = 512, transparent: Bool = false, right: Bool = false, both: Bool = false) throws -> CGImage {
         let context = try BrushRaster.context(width: width, height: height, mask: false)
         if !transparent {
             context.setFillColor(gray: 1, alpha: 1)
             context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         }
         context.setFillColor(CGColor(red: 0.7, green: 0.2, blue: 0.1, alpha: 1))
-        context.fill(CGRect(x: width / 8, y: height / 4, width: width / 4, height: height / 2))
+        context.fill(CGRect(x: right ? width * 5 / 8 : width / 8, y: height / 4, width: width / 4, height: height / 2))
+        if both { context.fill(CGRect(x: width * 5 / 8, y: height / 4, width: width / 4, height: height / 2)) }
         return try #require(context.makeImage())
     }
 
@@ -104,21 +105,21 @@ struct AINanoBananaTests {
         let session = EditorSession()
         session.createDocument(width: 64, height: 64, emptyLayer: true)
         let original = try #require(session.document)
-        let background = try image(width: 64, height: 64)
-        let foreground = try image(width: 64, height: 64, transparent: true)
-        try session.commitNanoBananaLayers([background, foreground], canvas: original.size)
+        let background = try image(width: 64, height: 64, transparent: true)
+        let foreground = try image(width: 64, height: 64, transparent: true, right: true)
+        try session.commitNanoBananaLayers([background, foreground], names: ["天空", "汽车"], canvas: original.size)
         let layers = try #require(session.document).layers
         let group = try #require(layers.first { $0.isGroup })
         let children = layers.filter { $0.parentID == group.id }
         #expect(children.count == 2)
-        #expect(children[0].name == L10n.t("Background"))
+        #expect(children[0].name == "天空")
         #expect(children.allSatisfy { $0.transform.origin == .zero && $0.transform.size == original.size })
         session.undo()
         #expect(session.document?.layers.count == original.layers.count)
         session.redo()
         #expect(session.document?.layers.count == layers.count)
         let beforeFailure = session.document
-        #expect(throws: (any Error).self) { try session.commitNanoBananaLayers([background, background], canvas: original.size) }
+        #expect(throws: (any Error).self) { try session.commitNanoBananaLayers([image(width: 64, height: 64), background], names: ["天空", "汽车"], canvas: original.size) }
         #expect(session.document == beforeFailure)
     }
 
@@ -130,7 +131,7 @@ struct AINanoBananaTests {
         let session = EditorSession()
         var folder = ImageLayer(name: "Folder", blankSize: CGSize(width: 128, height: 128))
         folder.isGroup = true; folder.opacity = 0.7
-        var source = ImageLayer(asset: try AIImagePipeline.asset(from: image(width: 64, height: 64, transparent: true), name: "Subject"), origin: CGPoint(x: -20, y: 13))
+        var source = ImageLayer(asset: try AIImagePipeline.asset(from: image(width: 64, height: 64, transparent: true, both: true), name: "Subject"), origin: CGPoint(x: -20, y: 13))
         source.parentID = folder.id; source.opacity = 0.45
         source.transform.rotation = 23; source.transform.flipX = true
         let other = ImageLayer(asset: try AIImagePipeline.asset(from: image(width: 128, height: 128), name: "Unrelated"), origin: .zero)
@@ -139,10 +140,11 @@ struct AINanoBananaTests {
         let prepared = try session.layerDecompositionSource()
         #expect(prepared.image.width == 64 && prepared.image.height == 64)
         #expect(prepared.placement == source.transform)
-        #expect(prepared.coverage != nil)
-        let background = try AIImagePipeline.pngData(from: image(width: 64, height: 64))
-        let cutout = try AIImagePipeline.pngData(from: image(width: 64, height: 64, transparent: true))
-        let parts = [background, cutout].map { ["inlineData": ["mimeType": "image/png", "data": $0.base64EncodedString()]] }
+        #expect(try AINanoBananaImages.pixels(prepared.image).enumerated().contains { $0.offset % 4 == 3 && $0.element == 0 })
+        let background = try AIImagePipeline.pngData(from: image(width: 64, height: 64, transparent: true))
+        let cutout = try AIImagePipeline.pngData(from: image(width: 64, height: 64, transparent: true, right: true))
+        var parts: [[String: Any]] = [background, cutout].map { ["inlineData": ["mimeType": "image/png", "data": $0.base64EncodedString()]] }
+        parts.insert(["text": #"{"layers":[{"name":"天空"},{"name":"汽车"}]}"#], at: 0)
         let payload = try JSONSerialization.data(withJSONObject: ["candidates": [["content": ["parts": parts]]]])
         await session.runNanoBanana(action: .decompose, target: "", details: "", settings: settings,
             client: AIImageClient(session: NanoBananaStub(data: payload)))
@@ -150,9 +152,12 @@ struct AINanoBananaTests {
         #expect(session.aiBackgroundJobs.last?.state == .completed)
         let group = try #require(session.document?.layers.first { $0.isGroup && $0.id != folder.id })
         #expect(group.parentID == folder.id && group.opacity == source.opacity)
-        #expect(group.mask != nil && group.transform == source.transform)
+        #expect(group.mask == nil && group.transform == source.transform)
         let children = try #require(session.document).layers.filter { $0.parentID == group.id }
-        #expect(children.count == 2 && children.allSatisfy { $0.transform == source.transform })
+        #expect(children.count == 2)
+        #expect(children.allSatisfy { abs($0.transform.size.width - 16) < 0.001 && abs($0.transform.size.height - 32) < 0.001 })
+        let expectedCenter = CGPoint(x: 0.25, y: 0.5).applying(source.transform.unitToDocument)
+        #expect(hypot(children[0].transform.center.x - expectedCenter.x, children[0].transform.center.y - expectedCenter.y) < 0.001)
         #expect(session.document?.layers.first { $0.id == source.id }?.isVisible == false)
         #expect(session.document?.layers.last == other)
         try LayerHierarchy.validate(#require(session.document).layers.map(\.hierarchyRecord))
@@ -170,8 +175,8 @@ struct AINanoBananaTests {
             do {
                 let source = try worker.layerDecompositionSource()
                 session.document?.layers[0].transform.origin.x += 12
-                try worker.commitNanoBananaLayers([self.image(width: 64, height: 64), self.image(width: 64, height: 64, transparent: true)],
-                                                  canvas: CGSize(width: 64, height: 64), source: source)
+                try worker.commitNanoBananaLayers([self.image(width: 64, height: 64, transparent: true), self.image(width: 64, height: 64, transparent: true, right: true)],
+                                                  names: ["天空", "汽车"], canvas: CGSize(width: 64, height: 64), source: source)
             } catch { worker.importError = error.localizedDescription }
         }
         let job = try #require(session.aiBackgroundJobs.last)
@@ -191,10 +196,75 @@ struct AINanoBananaTests {
         session.document = CanvasDocument(width: 128, height: 128, layers: [base, source])
         session.activeLayerID = source.id
         let prepared = try session.layerDecompositionSource()
-        let coverage = try #require(prepared.coverage)
+        let coverage = try AIImagePipeline.alphaCoverage(from: prepared.image)
         let bytes = try #require(coverage.dataProvider?.data) as Data
         #expect(bytes.contains(0) && bytes.contains { $0 >= 126 && $0 <= 129 })
         #expect(prepared.image.width == 64 && prepared.placement == source.transform)
+    }
+
+    @Test func semanticLayerManifestKeepsImageNamesAndRejectsGenericOrMissingLabels() throws {
+        let payload = #"{"candidates":[{"content":{"parts":[{"thought":true,"text":"{\"layers\":[{\"name\":\"Wrong\"}]}"},{"text":"```json\n{\"layers\":[{\"name\":\"路面\"},{\"name\":\"左侧汽车\"},{\"name\":\"标牌文字\"}]}\n```"},{"inlineData":{"mimeType":"image/png","data":"AQ=="}},{"inlineData":{"mimeType":"image/png","data":"Ag=="}},{"inlineData":{"mimeType":"image/png","data":"Aw=="}}]}}]}"#
+        let result = try AIImageClient.parseVertexImage(Data(payload.utf8))
+        #expect(result.semanticLayerNames == ["路面", "左侧汽车", "标牌文字"])
+        #expect(result.data == Data([1]) && result.additionalImages == [Data([2]), Data([3])])
+        #expect(throws: (any Error).self) { try AISemanticLayers.validatedNames(["Background", "Foreground 1"], count: 2) }
+        #expect(throws: (any Error).self) { try AISemanticLayers.validatedNames(["汽车"], count: 2) }
+        #expect(throws: (any Error).self) { try AISemanticLayers.validatedNames(["图层 1"], count: 1) }
+    }
+
+    @Test func semanticRequestAsksForObjectsAndTransparentImagesWithoutAForcedPlate() throws {
+        let prompt = AINanoBananaAction.decompose.prompt(target: "", details: "拆出车身、车轮和车灯", hasSelection: false)
+        #expect(prompt.contains("SEMANTIC") && prompt.contains("车身、车轮和车灯"))
+        var req = try request(image: image(transparent: true))
+        req.prompt = prompt; req.rasterLayers = true; req.transparentBackground = true
+        let body = try AIImageClient.vertexBody(req)
+        let config = try #require(body["generationConfig"] as? [String: Any])
+        #expect((config["imageConfig"] as? [String: Any])?["background"] as? String == "TRANSPARENT")
+        let text = AIImageClient.vertexParts(req).compactMap { $0["text"] as? String }.joined(separator: " ")
+        #expect(text.contains("Source layer image") && !text.contains("First return one fully opaque"))
+    }
+
+    @Test @MainActor func semanticObjectsCanStartWithTransparencyAndAOneObjectSceneIsValid() throws {
+        let session = EditorSession()
+        session.createDocument(width: 64, height: 64, emptyLayer: true)
+        let object = try image(width: 64, height: 64, transparent: true)
+        try session.commitNanoBananaLayers([object, object, object], names: ["车身", "车轮", "车灯"], canvas: CGSize(width: 64, height: 64))
+        let group = try #require(session.activeLayerID)
+        #expect(session.document?.layers.filter { $0.parentID == group }.map(\.name) == ["车身", "车轮", "车灯"])
+        session.undo()
+        try session.commitNanoBananaLayers([object], names: ["汽车"], canvas: CGSize(width: 64, height: 64))
+        let oneGroup = try #require(session.activeLayerID)
+        #expect(session.document?.layers.filter { $0.parentID == oneGroup }.map(\.name) == ["汽车"])
+    }
+
+    @Test func semanticMasksPartitionOriginalPixelsIncludingTranslucencyAndRemainders() throws {
+        let context = try BrushRaster.context(width: 20, height: 10, mask: false)
+        context.setFillColor(CGColor(red: 0.8, green: 0.3, blue: 0.1, alpha: 0.5))
+        context.fill(CGRect(x: 0, y: 0, width: 20, height: 10))
+        let source = try #require(context.makeImage())
+        func mask(_ rect: CGRect) throws -> ExportRaster {
+            let context = try BrushRaster.context(width: 20, height: 10, mask: false)
+            context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
+            context.fill(rect)
+            return ExportRaster(image: try #require(context.makeImage()))
+        }
+        let objects = try AISemanticLayerSeparator.separate([
+            mask(CGRect(x: 0, y: 0, width: 12, height: 10)),
+            mask(CGRect(x: 8, y: 0, width: 8, height: 10))],
+            names: ["车身", "车轮"], source: ExportRaster(image: source))
+        #expect(objects.map(\.name) == [L10n.t("Unassigned pixels"), "车身", "车轮"])
+        let result = try BrushRaster.context(width: 20, height: 10, mask: false)
+        for object in objects {
+            let r = object.unitRect
+            let placement = LayerTransform(origin: CGPoint(x: r.minX * 20, y: r.minY * 10),
+                size: CGSize(width: r.width * 20, height: r.height * 10))
+            LayerRenderer.draw(object.image, transform: placement, center: placement.center,
+                               opacity: 1, blendMode: .normal, mask: nil, in: result)
+        }
+        let before = try AINanoBananaImages.pixels(source)
+        let after = try AINanoBananaImages.pixels(#require(result.makeImage()))
+        #expect(before == after)
+        #expect(objects[1].image.width == 8 && objects[2].image.width == 8)
     }
 
     @Test func upscaleContainsOnlyImageAndUsesDedicatedTask() throws {
@@ -222,9 +292,10 @@ struct AINanoBananaTests {
         let session = EditorSession()
         session.insertGenerated(try AIImagePipeline.asset(from: image(width: 64, height: 64), name: "Original"))
         let cutout = try AIImagePipeline.pngData(from: image(width: 64, height: 64, transparent: true))
-        let background = try AIImagePipeline.pngData(from: image(width: 64, height: 64))
+        let background = try AIImagePipeline.pngData(from: image(width: 64, height: 64, transparent: true))
         func client(_ images: [Data]) throws -> AIImageClient {
-            let parts = images.map { ["inlineData": ["mimeType": "image/png", "data": $0.base64EncodedString()]] }
+            var parts: [[String: Any]] = images.map { ["inlineData": ["mimeType": "image/png", "data": $0.base64EncodedString()]] }
+            if images.count == 2 { parts.insert(["text": #"{"layers":[{"name":"天空"},{"name":"汽车"}]}"#], at: 0) }
             let payload = try JSONSerialization.data(withJSONObject: ["candidates": [["content": ["parts": parts]]]])
             return AIImageClient(session: NanoBananaStub(data: payload))
         }
@@ -248,10 +319,10 @@ struct AINanoBananaTests {
                                    settings: settings, client: try client([right]))
         #expect(session.selection?.path.contains(CGPoint(x: 16, y: 24)) == true)
         #expect(session.selection?.path.contains(CGPoint(x: 48, y: 24)) == false)
-        await session.runNanoBanana(action: .decompose, target: "", details: "", settings: settings, client: try client([background, cutout]))
+        await session.runNanoBanana(action: .decompose, target: "", details: "", settings: settings, client: try client([background, AIImagePipeline.pngData(from: image(width: 64, height: 64, transparent: true, right: true))]))
         #expect(session.importError == nil)
         #expect(session.canOpenAIGenerate)
-        #expect(session.document?.layers.count == 4)
+        #expect(session.document?.layers.count == 5)
         #expect(session.document?.layers.filter { $0.isGroup }.count == 1)
         session.undo()
         #expect(session.document?.layers.count == 1)
