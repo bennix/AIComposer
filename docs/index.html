@@ -155,6 +155,15 @@
     .download-command { padding: 18px; overflow-x: auto; background: #11100d; border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
     #copy-status { margin-left: 12px; }
     @media (max-width: 620px) { .skill-pair { grid-template-columns: 1fr; gap: 14px; } .library-stats > div { padding: 20px 7px; } .library-stats span { font-size: .72rem; } .download-section { padding: 22px; } }
+    .demo-section { border-top: 1px solid var(--line); margin-top: 20px; scroll-margin-top: 24px; }
+    .demo-section .section-heading { margin-bottom: 8px; }
+    .demo-duration { border: 1px solid #5d4b2c; border-radius: 30px; padding: 6px 14px; color: var(--accent); font: .8rem ui-sans-serif, system-ui, sans-serif; }
+    .demo-intro { color: var(--muted); max-width: 720px; margin-bottom: 24px; }
+    .demo-player { margin: 0; overflow: hidden; border: 1px solid #4d4330; border-radius: 18px; background: #0b0c0d; box-shadow: 0 22px 70px #0004; }
+    .demo-player video { display: block; width: 100%; height: auto; aspect-ratio: 120 / 71; background: #0b0c0d; }
+    .demo-player figcaption { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 15px 20px; background: var(--card); color: var(--muted); font-size: .8rem; }
+    .demo-player figcaption a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+    @media (max-width: 440px) { .demo-player { border-radius: 10px; } .demo-player figcaption { padding: 12px; } }
   </style>
 </head>
 <body>
@@ -186,7 +195,8 @@
             <span data-lang="zh">下载 2.4.0 完整离线版</span>
             <span data-lang="en">Get version 2.4.0</span>
           </a>
-          <a class="btn ghost" href="https://github.com/bennix/AIComposer">GitHub</a>
+          <a class="btn ghost" href="#demo"><span data-lang="zh">观看操作实录 ↗</span><span data-lang="en">Watch the workflow ↗</span></a>
+          <a class="text-link" href="https://github.com/bennix/AIComposer">GitHub</a>
         </div>
         <p class="meta" data-lang="zh">macOS 26.5 · AIComposer 2.4.0 · Developer ID 签名并经 Apple 公证</p>
         <p class="meta" data-lang="en">macOS 26.5 · AIComposer 2.4.0 · Developer ID signed and Apple notarized</p>
@@ -211,6 +221,30 @@
       </aside>
     </div>
 
+
+    <section id="demo" class="demo-section" aria-labelledby="demo-title">
+      <div class="section-heading">
+        <div><div class="kicker">In the app / Real workflow</div>
+          <h2 id="demo-title"><span data-lang="zh">看一次真实创作。</span><span data-lang="en">See the actual workflow.</span></h2>
+        </div>
+        <span class="demo-duration">03:28</span>
+      </div>
+      <p class="demo-intro" data-lang="zh">从文字生图，到智能选中汽车。完整操作实录保留输入、选区与后台等待过程，直接看看 AIComposer 如何工作。</p>
+      <p class="demo-intro" data-lang="en">From a text prompt to selecting the car. This complete screen recording includes input, selections and real background processing, so you can see how AIComposer works.</p>
+      <figure class="demo-player">
+        <video id="workflow-video" controls playsinline preload="none" width="1920" height="1136" poster="./media/aicomposer-workflow-poster.jpg" aria-label="AIComposer 操作实录 / Workflow screen recording" aria-describedby="demo-caption">
+          <source src="./media/aicomposer-workflow.mp4" type="video/mp4">
+          <a href="./media/aicomposer-workflow.mp4">打开操作实录 / Open the recording</a>
+        </video>
+        <figcaption id="demo-caption">
+          <span data-lang="zh">真实屏幕录制 · 保留等待过程 · 支持全屏观看</span>
+          <span data-lang="en">Real screen recording · actual waiting time · fullscreen available</span>
+          <a href="./media/aicomposer-workflow.mp4"><span data-lang="zh">单独打开视频 ↗</span><span data-lang="en">Open the video ↗</span></a>
+        </figcaption>
+      </figure>
+      <p class="small" data-lang="zh">实录展示生图与智能选物流程；PSD 导出与另存为功能将在 2.4.1 发布，目前正在完成 Apple 公证。</p>
+      <p class="small" data-lang="en">The recording demonstrates generation and intelligent object selection. PSD export and Save As PSD are coming in version 2.4.1, which is currently undergoing Apple notarization.</p>
+    </section>
 
     <section id="release-notes">
       <div class="kicker">What’s new / 2026.12.10</div><h2 data-lang="zh">2.4.0 更新说明</h2><h2 data-lang="en">What’s new in 2.4.0</h2>
