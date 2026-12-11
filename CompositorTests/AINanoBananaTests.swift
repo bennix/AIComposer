@@ -212,14 +212,15 @@ struct AINanoBananaTests {
         #expect(throws: (any Error).self) { try AISemanticLayers.validatedNames(["图层 1"], count: 1) }
     }
 
-    @Test func semanticRequestAsksForObjectsAndTransparentImagesWithoutAForcedPlate() throws {
+    @Test func semanticRequestAsksForOpaqueMasksWithoutAForcedPlate() throws {
         let prompt = AINanoBananaAction.decompose.prompt(target: "", details: "拆出车身、车轮和车灯", hasSelection: false)
         #expect(prompt.contains("SEMANTIC") && prompt.contains("车身、车轮和车灯"))
+        #expect(prompt.contains("BLACK-AND-WHITE SEMANTIC MASK") && prompt.contains("no alpha transparency is needed"))
         var req = try request(image: image(transparent: true))
-        req.prompt = prompt; req.rasterLayers = true; req.transparentBackground = true
+        req.prompt = prompt; req.rasterLayers = true; req.transparentBackground = false
         let body = try AIImageClient.vertexBody(req)
         let config = try #require(body["generationConfig"] as? [String: Any])
-        #expect((config["imageConfig"] as? [String: Any])?["background"] as? String == "TRANSPARENT")
+        #expect((config["imageConfig"] as? [String: Any])?["background"] == nil)
         let text = AIImageClient.vertexParts(req).compactMap { $0["text"] as? String }.joined(separator: " ")
         #expect(text.contains("Source layer image") && !text.contains("First return one fully opaque"))
     }
@@ -265,6 +266,42 @@ struct AINanoBananaTests {
         let after = try AINanoBananaImages.pixels(#require(result.makeImage()))
         #expect(before == after)
         #expect(objects[1].image.width == 8 && objects[2].image.width == 8)
+    }
+
+    @Test func opaqueRGBSemanticMasksWorkWithoutAnAlphaChannel() throws {
+        func mask(_ rect: CGRect) throws -> CGImage {
+            let context = try #require(CGContext(data: nil, width: 20, height: 10, bitsPerComponent: 8,
+                bytesPerRow: 80, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+            context.setFillColor(gray: 0, alpha: 1); context.fill(CGRect(x: 0, y: 0, width: 20, height: 10))
+            context.setFillColor(gray: 1, alpha: 1); context.fill(rect)
+            return try #require(context.makeImage())
+        }
+        let left = try mask(CGRect(x: 0, y: 0, width: 10, height: 10))
+        let right = try mask(CGRect(x: 10, y: 0, width: 10, height: 10))
+        try AISemanticLayerSeparator.validate(left, count: 2)
+        let source = try image(width: 20, height: 10)
+        let layers = try AISemanticLayerSeparator.separate([ExportRaster(image: left), ExportRaster(image: right)],
+            names: ["汽车", "道路"], source: ExportRaster(image: source))
+        #expect(layers.map(\.name) == ["汽车", "道路"])
+        #expect(layers.allSatisfy { $0.image.width == 10 && $0.image.height == 10 })
+        let context = try BrushRaster.context(width: 20, height: 10, mask: false)
+        for object in layers {
+            let rect = object.unitRect
+            let transform = LayerTransform(origin: CGPoint(x: rect.minX * 20, y: rect.minY * 10),
+                size: CGSize(width: rect.width * 20, height: rect.height * 10))
+            LayerRenderer.draw(object.image, transform: transform, center: transform.center,
+                opacity: 1, blendMode: .normal, mask: nil, in: context)
+        }
+        #expect(try AINanoBananaImages.pixels(#require(context.makeImage())) == AINanoBananaImages.pixels(source))
+    }
+
+    @Test func opaqueArtworkIsNotSilentlyTreatedAsASemanticMask() throws {
+        let artwork = try image(width: 64, height: 64)
+        #expect(throws: (any Error).self) { try AISemanticLayerSeparator.maskImage(artwork, count: 2) }
+        let empty = try BrushRaster.context(width: 16, height: 16, mask: false)
+        empty.setFillColor(gray: 0, alpha: 1); empty.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+        #expect(throws: (any Error).self) { try AISemanticLayerSeparator.maskImage(#require(empty.makeImage()), count: 2) }
     }
 
     @Test func upscaleContainsOnlyImageAndUsesDedicatedTask() throws {

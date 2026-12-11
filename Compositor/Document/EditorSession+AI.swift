@@ -571,7 +571,7 @@ extension EditorSession {
                 imagePNG: sourcePNG,
                 coveragePNG: try coverage.map { try AIImagePipeline.pngData(from: $0) },
                 selectionHint: coverage == nil ? nil : AIImagePipeline.selectionHint(for: work),
-                transparentBackground: action == .select || action == .extract || action == .decompose,
+                transparentBackground: action == .select || action == .extract,
                 upscaleResolution: action == .upscale ? upscaleResolution : nil,
                 rasterLayers: action == .decompose
             ))

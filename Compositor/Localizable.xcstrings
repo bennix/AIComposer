@@ -19598,6 +19598,46 @@
           }
         }
       }
+    },
+    "The model returned an empty semantic mask.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型返回了空白语义蒙版。"
+          }
+        }
+      }
+    },
+    "Returned image is not a semantic black/white mask (%d × %d, alpha %d–%d). The source was not changed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回图片不是黑白语义蒙版（%d × %d，Alpha %d–%d）。原图未被修改。"
+          }
+        }
+      }
+    },
+    "The semantic mask covers the entire image instead of one object.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语义蒙版覆盖了整张图片，没有标出单个对象。"
+          }
+        }
+      }
+    },
+    "Semantic layer %d (%@): %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %d 个语义对象（%@）：%@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
